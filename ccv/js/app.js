@@ -113,34 +113,90 @@
   }
 
   /* ---------- Zoom técnico por componente ---------- */
-  var VB0 = [0, 0, 1200, 520], vbActual = VB0.slice();
-  function animarVB(svg, destino, ms, fin) {
-    var ini = vbActual.slice(), t0 = performance.now();
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1;
+  var VB0 = [0, 0, 1200, 520], vbActual = VB0.slice(), zoomTurno = 0, rafZoom = 0;
+  /* Curva cubic-bezier(x1, y1, x2, y2) como en CSS: devuelve y(t) para t en [0, 1]. */
+  function bezier(x1, y1, x2, y2) {
+    function c(a1, a2, t) { return ((1 - 3 * a2 + 3 * a1) * t + (3 * a2 - 6 * a1)) * t * t + 3 * a1 * t; }
+    function dc(a1, a2, t) { return 3 * (1 - 3 * a2 + 3 * a1) * t * t + 2 * (3 * a2 - 6 * a1) * t + 3 * a1; }
+    return function (x) {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      var t = x;
+      for (var i = 0; i < 8; i++) { var e = c(x1, x2, t) - x, de = dc(x1, x2, t); if (Math.abs(e) < 1e-5 || !de) break; t -= e / de; }
+      return c(y1, y2, Math.min(1, Math.max(0, t)));
+    };
+  }
+  var EASE_ENTRA = bezier(.65, 0, .35, 1), EASE_SALE = bezier(.33, 1, .68, 1);
+  function sinMovimiento() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function animarVB(svg, destino, ms, fin, curva) {
+    cancelAnimationFrame(rafZoom);
+    var ini = vbActual.slice(), t0 = performance.now(), ease = curva || EASE_ENTRA;
+    if (sinMovimiento()) ms = 1;
     (function paso(t) {
-      var k = Math.min(1, Math.max(0, (t - t0) / ms)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      var k = Math.min(1, Math.max(0, (t - t0) / ms)), e = ease(k);
       vbActual = ini.map(function (v, i) { return v + (destino[i] - v) * e; });
       svg.setAttribute('viewBox', vbActual.join(' '));
-      if (k < 1) requestAnimationFrame(paso); else if (fin) fin();
+      if (k < 1) rafZoom = requestAnimationFrame(paso); else if (fin) fin();
     })(t0);
   }
+  /* Inmersión: 1) resalta el componente y atenúa el resto, 2) acerca la
+   * cámara (viewBox) hacia su getBBox, 3) despliega la ficha técnica. */
   function abrirZoom(vis, etq) {
     var svg = $('#corte svg'), el = $('#corte .el[data-vis="' + vis + '"]');
     var f = CCV.FICHAS[vis] || CCV.fichaBasica(vis, etq, estado.datos, estado.res);
-    if (svg && el) {
-      var b = el.getBBox(), pad = 60, asp = 1200 / 520;
-      var w = Math.max(b.width + 2 * pad, 260), h = Math.max(b.height + 2 * pad, w / asp);
-      w = Math.max(w, h * asp);
-      var dest = [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - h / 2, w, h];
-      $$('#corte .el').forEach(function (x) { x.classList.toggle('apagado', x !== el); });
-      animarVB(svg, dest, 650, function () { mostrarFicha(f); });
-    } else mostrarFicha(f);
+    var turno = ++zoomTurno;
+    if (!svg || !el) { mostrarFicha(f); return; }
+    var b = el.getBBox(), pad = 60, asp = 1200 / 520;
+    var w = Math.max(b.width + 2 * pad, 280), h = Math.max(b.height + 2 * pad, w / asp);
+    w = Math.max(w, h * asp);
+    var dest = [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - h / 2, w, h];
+    $('#corte').classList.add('enfocando');
+    $$('#corte .el').forEach(function (x) { var es = x.dataset.vis === vis; x.classList.toggle('apagado', !es); x.classList.toggle('foco', es); });
+    var viejo = $('#corte .foco-marco'); if (viejo) viejo.remove();
+    var ns = 'http://www.w3.org/2000/svg', m = document.createElementNS(ns, 'rect');
+    m.setAttribute('class', 'foco-marco'); m.setAttribute('rx', 8);
+    m.setAttribute('x', b.x - 8); m.setAttribute('y', b.y - 8); m.setAttribute('width', b.width + 16); m.setAttribute('height', b.height + 16);
+    svg.appendChild(m);
+    var espera = sinMovimiento() ? 0 : 160;
+    setTimeout(function () {
+      if (turno !== zoomTurno) return;
+      animarVB(svg, dest, 820, function () {
+        setTimeout(function () { if (turno === zoomTurno) mostrarFicha(f); }, sinMovimiento() ? 0 : 140);
+      }, EASE_ENTRA);
+    }, espera);
   }
   function cerrarZoom() {
+    zoomTurno++;
     $('#zoom').hidden = true; document.body.classList.toggle('sin-scroll', false);
     var svg = $('#corte svg');
-    $$('#corte .el').forEach(function (x) { x.classList.toggle('apagado', false); });
-    if (svg) animarVB(svg, VB0, 500);
+    $('#corte').classList.remove('enfocando');
+    $$('#corte .el').forEach(function (x) { x.classList.remove('apagado', 'foco'); });
+    var m = $('#corte .foco-marco'); if (m) m.remove();
+    if (svg) animarVB(svg, VB0, 560, null, EASE_SALE);
+  }
+  /* Puntos inspeccionables del esquema (.z-hot con data-t, data-c, data-r). */
+  function activarInspector() {
+    var hots = $$('#zCuerpo .z-hot'), insp = $('#zInsp'), ley = $('#zLeyenda');
+    if (!hots.length || !insp) { if (insp) insp.hidden = true; if (ley) ley.hidden = true; return; }
+    var base = insp.innerHTML;
+    function marcar(i) {
+      hots.forEach(function (h, j) { h.classList.toggle('on', j === i); });
+      $$('#zLeyenda button').forEach(function (bt, j) { bt.classList.toggle('on', j === i); bt.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      $('#zCuerpo .z-esquema').classList.toggle('inspeccion', i >= 0);
+      if (i < 0) { insp.innerHTML = base; insp.classList.remove('lleno'); return; }
+      var h = hots[i];
+      insp.classList.add('lleno');
+      insp.innerHTML = '<b>' + esc(h.getAttribute('data-t')) + '</b><span>' + esc(h.getAttribute('data-c') || '') + '</span>' +
+        (h.getAttribute('data-r') ? '<code>' + esc(h.getAttribute('data-r')) + '</code>' : '');
+    }
+    ley.innerHTML = hots.map(function (h, i) { return '<button type="button" data-i="' + i + '" aria-pressed="false"><i>' + (i + 1) + '</i>' + esc(h.getAttribute('data-t')) + '</button>'; }).join('');
+    hots.forEach(function (h, i) {
+      h.setAttribute('tabindex', '0'); h.setAttribute('role', 'button'); h.setAttribute('aria-label', h.getAttribute('data-t'));
+      h.addEventListener('mouseenter', function () { marcar(i); });
+      h.addEventListener('focus', function () { marcar(i); });
+      h.addEventListener('click', function () { marcar(i); });
+    });
+    $('#zCuerpo .z-esquema svg').addEventListener('mouseleave', function () { marcar(-1); });
+    $$('#zLeyenda button').forEach(function (bt) { bt.addEventListener('click', function () { var i = +bt.dataset.i; marcar(bt.classList.contains('on') ? -1 : i); }); });
   }
   function mostrarFicha(f) {
     var d = estado.datos, r = estado.res;
@@ -148,14 +204,19 @@
     $('#zTitulo').textContent = f.titulo;
     $('#zResumen').textContent = f.resumen || '';
     $('#zArts').innerHTML = (f.articulos || []).map(function (a) { return '<span class="z-art" title="' + esc((CCV.ARTICULOS[a] || {}).t || '') + '">Art. ' + a + '-22</span>'; }).join('');
-    var sec = [];
-    if (f.esquema) sec.push(['zv', 'Vista ampliada', '<div class="z-esquema">' + f.esquema(d, r) + '</div><p class="z-nota">Esquema ilustrativo, no a escala. Cambia con los datos del caso: prueba otro valor de SUBR, SEP o ROD.</p>']);
-    sec.push(['z1', '1 · Rol en el caso', '<div class="z-rol">' + f.rol(d, r).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
+    var sec = [], claves = (typeof f.claves === 'function' ? f.claves(d, r) : f.claves) || [];
+    if (f.esquema) sec.push(['zv', 'Vista ampliada', '<div class="z-esquema">' + f.esquema(d, r) + '</div>' +
+      '<div class="z-insp" id="zInsp" aria-live="polite"><b>Inspección</b><span>Pasa el cursor, toca o recorre con Tab las capas y puntos del esquema para ver su criterio y su numeral.</span></div>' +
+      '<div class="z-leyenda" id="zLeyenda"></div>' +
+      '<p class="z-nota">Esquema ilustrativo, no a escala. ' + esc(f.notaEsquema || 'Cambia con los datos del caso.') + '</p>']);
+    sec.push(['z1', '1 · Rol en el caso', (claves.length ? '<div class="z-claves">' + claves.map(function (c) { return '<div><b>' + esc(c.v) + '</b><span>' + esc(c.t) + '</span><code>' + esc(c.ref) + '</code></div>'; }).join('') + '</div>' : '') +
+      '<div class="z-rol">' + f.rol(d, r).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
       (f.interacciones && f.interacciones.length ? '<div class="z-inter">' + f.interacciones.map(function (i) { return '<div><b>' + esc(i.con) + '</b><span>' + esc(i.txt) + '</span></div>'; }).join('') + '</div>' : '')]);
     if (f.tipos) {
       var t = f.tipos;
       sec.push(['z2', '2 · Clasificación', '<p>' + esc(t.intro) + '</p><div class="z-escala">' + t.filas.map(function (x) {
-        return '<div class="z-clase n' + x.nivel + '"><div class="z-clase-cab"><b>' + esc(x.nombre) + '</b><span class="z-ref">' + esc(x.ref) + '</span></div><p>' + esc(x.criterio) + '</p><em>' + esc(x.uso) + '</em></div>';
+        var act = x.activa && x.activa(d);
+        return '<div class="z-clase n' + x.nivel + (act ? ' activa' : '') + '"><div class="z-clase-cab"><b>' + esc(x.nombre) + '</b><span class="z-ref">' + esc(x.ref) + '</span></div><p>' + esc(x.criterio) + '</p><em>' + esc(x.uso) + '</em>' + (act ? ' <span class="z-pill">En este caso</span>' : '') + '</div>';
       }).join('') + '</div>' +
         (f.simulador === 'cbr' ? '<div class="z-sim"><h4>Simulador de capacidad de soporte</h4><label for="zCBR">CBR de la subrasante: <output id="zCBRv">4</output> %</label>' +
           '<input type="range" id="zCBR" min="0.5" max="20" step="0.5" value="4"><div class="z-reglas" id="zCBRr"></div>' +
@@ -184,6 +245,7 @@
       };
       cbr.addEventListener('input', upd); upd();
     }
+    activarInspector();
     $('#zoom').hidden = false; document.body.classList.toggle('sin-scroll', true);
     $('.zoom-panel').scrollTop = 0; $('#zCerrar').focus();
   }
