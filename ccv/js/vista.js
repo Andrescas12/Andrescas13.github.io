@@ -126,7 +126,10 @@
     if (on.subrasante) {
       var cs = { Mejoramiento: '#9c7b52', Cemento: '#9aa0a6', Geomalla: 'url(#malla)' }[d.SUBR];
       out.push(g('subrasante', '<rect x="' + anchoSub.x1 + '" y="' + ys + '" width="' + (anchoSub.x2 - anchoSub.x1) + '" height="' + (d.SUBR === 'Geomalla' ? 6 : 22) + '" fill="' + cs + '" stroke="#5a4630" stroke-width=".8"/>' +
-        '<text x="' + (anchoSub.x1 + 10) + '" y="' + (ys + 36) + '" class="etq">Subrasante: ' + d.SUBR + '</text>', 'Subrasante'));
+        '<text x="' + (anchoSub.x1 + 10) + '" y="' + (ys + 36) + '" class="etq">Subrasante: ' + d.SUBR + ' 🔍</text>', 'Subrasante'));
+    } else {
+      out.push(g('subrasante', '<rect x="' + anchoSub.x1 + '" y="' + ys + '" width="' + (anchoSub.x2 - anchoSub.x1) + '" height="12" fill="#b8956a" stroke="#5a4630" stroke-width=".8" stroke-dasharray="4 3"/>' +
+        '<text x="' + (anchoSub.x1 + 10) + '" y="' + (ys + 28) + '" class="etq">Subrasante 🔍</text>', 'Subrasante'));
     }
     if (on.geotextil) out.push(g('geotextil', '<line x1="' + (anchoSub.x1 - 4) + '" y1="' + ys + '" x2="' + (anchoSub.x2 + 4) + '" y2="' + ys + '" stroke="#d6336c" stroke-width="3" stroke-dasharray="10 4"/>', 'Geotextil de separación'));
 

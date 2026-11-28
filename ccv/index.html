@@ -45,7 +45,7 @@
           </div>
           <div id="corte" class="corte"></div>
           <div id="paso" class="paso"></div>
-          <div id="info" class="info">Toca cualquier elemento del corte para ver qué ítems de pago lo cubren y qué regla lo activó.</div>
+          <div id="info" class="info">Toca cualquier elemento del corte para ver sus ítems y la regla que lo activó. Con 🔍 se abre su ficha técnica (prueba con la <b>subrasante</b>).</div>
         </div>
         <div id="validacion" class="validacion"></div>
       </div>
@@ -123,6 +123,24 @@
   </section>
 </main>
 
+
+<div id="zoom" class="zoom" hidden>
+  <div class="zoom-velo" data-cerrar="1"></div>
+  <article class="zoom-panel" role="dialog" aria-modal="true" aria-labelledby="zTitulo">
+    <header class="zoom-cab">
+      <div>
+        <div class="zoom-ruta">Corte transversal › <span id="zRuta"></span></div>
+        <h2 id="zTitulo"></h2>
+        <p id="zResumen" class="zoom-resumen"></p>
+        <div id="zArts" class="zoom-arts"></div>
+      </div>
+      <button class="btn sec mini" data-cerrar="1" id="zCerrar">Volver al corte ✕</button>
+    </header>
+    <nav class="zoom-nav" id="zNav"></nav>
+    <div class="zoom-cuerpo" id="zCuerpo"></div>
+  </article>
+</div>
+
 <footer class="pie">
   Reglas de decisión explícitas (Anexo A). La aplicación no usa inteligencia artificial para decidir las actividades. Si un ítem o unidad difiere del texto oficial vigente, prevalece el texto oficial.
 </footer>
@@ -138,6 +156,7 @@
 <script src="js/extractor.js"></script>
 <script src="js/informe.js"></script>
 <script src="js/vista.js"></script>
+<script src="js/fichas.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

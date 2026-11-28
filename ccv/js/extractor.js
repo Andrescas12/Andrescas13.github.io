@@ -59,7 +59,7 @@
 
   /* ---------- Lógica pura de detección (probada aparte) ----------
    * paginas: [{lineas:[{t, relY}]}]  → devuelve inicios, rangos y títulos */
-  CCV.detectarArticulos = function (paginas) {
+  CCV.detectarPorEncabezado = function (paginas) {
     var inicios = {}, titulos = {}, orden = [], solapa = {}, actual = 0, indices = [];
     paginas.forEach(function (pg, p) {
       var encs = [];
@@ -101,10 +101,59 @@
     return { inicios: inicios, rangos: rangos, titulos: titulos, orden: orden, indices: indices };
   };
 
+
+  /* Método principal para el PDF oficial EGCC 2022: cada página lleva
+   * - arriba el encabezado de página «Capítulo N – ...   Art. NNN»
+   * - abajo el folio «NNN - k» (artículo - página dentro del artículo)
+   * - y la primera página del artículo el título seguido de «Artículo NNN – 22».
+   * Se etiqueta cada página con su artículo y se toman los bloques contiguos. */
+  var RE_FOLIO = /^(\d{3})\s*[-–]\s*(\d{1,3})$/;
+  var RE_CABEZA = /\bArt\.\s*(\d{3})\b/;
+  CCV.detectarArticulos = function (paginas) {
+    var etiqueta = paginas.map(function (pg) {
+      var ls = pg.lineas, i, m;
+      for (i = ls.length - 1; i >= Math.max(0, ls.length - 4); i--) {
+        m = RE_FOLIO.exec(ls[i].t); if (m) return { art: +m[1], folio: +m[2], por: 'folio' };
+      }
+      for (i = 0; i < Math.min(3, ls.length); i++) {
+        if (ls[i].relY > 0.15) break;
+        m = RE_CABEZA.exec(ls[i].t); if (m) return { art: +m[1], folio: null, por: 'encabezado' };
+      }
+      return null;
+    });
+    var con = etiqueta.filter(Boolean).length;
+    if (con < paginas.length * 0.5) { var viejo = CCV.detectarPorEncabezado(paginas); viejo.metodo = 'titulo'; return viejo; }
+
+    var inicios = {}, rangos = {}, titulos = {}, orden = [], folios = {}, avisos = [];
+    etiqueta.forEach(function (e, p) {
+      if (!e) return;
+      if (!rangos[e.art]) { rangos[e.art] = [p, p]; inicios[e.art] = p; orden.push(e.art); }
+      else if (p - rangos[e.art][1] <= 3) rangos[e.art][1] = p;  // admite páginas sin etiqueta intermedias
+      if (e.folio != null) folios[e.art] = Math.max(folios[e.art] || 0, e.folio);
+    });
+    orden.sort(function (a, b) { return a - b; });
+    orden.forEach(function (art) {
+      var rg = rangos[art], pg = paginas[rg[0]];
+      // título: líneas entre el encabezado de página y «Artículo NNN – 22»
+      for (var li = 0; li < pg.lineas.length && li < 8; li++) {
+        if (RE_ENC.test(pg.lineas[li].t)) {
+          var t = pg.lineas.slice(0, li).filter(function (l) { return !RE_CABEZA.test(l.t) && !RE_CAP.test(l.t) && l.relY > 0.1; }).map(function (l) { return l.t; }).join(' ');
+          if (t) titulos[art] = t.replace(/\s+/g, ' ').trim();
+          break;
+        }
+      }
+      var n = rg[1] - rg[0] + 1;
+      if (folios[art] && folios[art] !== n) avisos.push('Art. ' + art + ': ' + n + ' páginas detectadas pero el folio llega a ' + art + ' - ' + folios[art] + '.');
+    });
+    return { inicios: inicios, rangos: rangos, titulos: titulos, orden: orden, indices: [], folios: folios, avisos: avisos, metodo: 'folio' };
+  };
+
   /* Texto de la sección de medida y pago, para verificar ítems y unidades. */
   CCV.textoPago = function (texto) {
     var k = CCV.sinTildes(texto).toUpperCase();
-    var i = k.lastIndexOf('ITEM DE PAGO');
+    var re = /\d{3}\.\d{1,2}\.?\s*ITEM DE PAGO/g, m, i = -1;
+    while ((m = re.exec(k))) i = m.index;                 // encabezado numerado «NNN.x Ítem de pago»
+    if (i < 0) i = k.indexOf('ITEM DE PAGO');
     if (i < 0) i = k.lastIndexOf('PAGO');
     if (i < 0) return '';
     return texto.slice(i, i + 2500);
@@ -148,6 +197,10 @@
             var rg = det.rangos[a], txt = '';
             for (var k = rg[0]; k <= rg[1]; k++) txt += paginas[k].lineas.map(function (l) { return l.t; }).join('\n') + '\n';
             pagos[a] = CCV.textoPago(txt);
+            // la tabla de ítems está al final; en diagramación a dos columnas puede quedar antes del título
+            var ult = '';
+            for (var q = Math.max(rg[0], rg[1] - 1); q <= rg[1]; q++) ult += paginas[q].lineas.map(function (l) { return l.t; }).join('\n') + '\n';
+            if (pagos[a].indexOf(ult) < 0) pagos[a] += '\n' + ult;
           });
           var sinTexto = paginas.filter(function (pg) { return pg.lineas.length === 0; }).length;
           doc.destroy();

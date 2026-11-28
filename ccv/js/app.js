@@ -93,9 +93,12 @@
   /* ---------- Corte transversal ---------- */
   var animando = null;
   function pintarCorte() {
-    $('#corte').innerHTML = CCV.dibujarCorte(estado.datos, estado.res);
+    $('#corte').innerHTML = CCV.dibujarCorte(estado.datos, estado.res); vbActual = VB0.slice();
     $$('#corte .el').forEach(function (el) {
-      el.addEventListener('click', function () { mostrarInfo(el.dataset.vis, el.dataset.etq); });
+      el.addEventListener('click', function () {
+        mostrarInfo(el.dataset.vis, el.dataset.etq);
+        if (CCV.FICHAS[el.dataset.vis]) abrirZoom(el.dataset.vis, el.dataset.etq);
+      });
     });
   }
   function mostrarInfo(vis, etq) {
@@ -104,8 +107,87 @@
     var des = estado.res.descartadas.filter(function (a) { return a.vis === vis; });
     $('#info').innerHTML = '<strong>' + esc(etq || vis) + '</strong>' +
       (its.length ? '<ul>' + its.map(function (a) { return '<li><code>' + a.item + '</code> ' + esc(a.d) + ' <em>(' + a.u + ')</em> · Art. ' + a.art + '-22 <span class="regla">' + esc(a.regla) + '</span></li>'; }).join('') + '</ul>' : '') +
-      (des.length ? '<div class="tenue">Descartados aquí: ' + des.map(function (a) { return a.item + ' (' + esc(a.razon) + ')'; }).join('; ') + '</div>' : '');
+      (des.length ? '<div class="tenue">Descartados aquí: ' + des.map(function (a) { return a.item + ' (' + esc(a.razon) + ')'; }).join('; ') + '</div>' : '') +
+      '<button class="btn mini" id="btnZoomInfo">🔍 Zoom técnico' + (CCV.FICHAS[vis] ? '' : ' (ficha básica)') + '</button>';
+    $('#btnZoomInfo').addEventListener('click', function () { abrirZoom(vis, etq); });
   }
+
+  /* ---------- Zoom técnico por componente ---------- */
+  var VB0 = [0, 0, 1200, 520], vbActual = VB0.slice();
+  function animarVB(svg, destino, ms, fin) {
+    var ini = vbActual.slice(), t0 = performance.now();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1;
+    (function paso(t) {
+      var k = Math.min(1, Math.max(0, (t - t0) / ms)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      vbActual = ini.map(function (v, i) { return v + (destino[i] - v) * e; });
+      svg.setAttribute('viewBox', vbActual.join(' '));
+      if (k < 1) requestAnimationFrame(paso); else if (fin) fin();
+    })(t0);
+  }
+  function abrirZoom(vis, etq) {
+    var svg = $('#corte svg'), el = $('#corte .el[data-vis="' + vis + '"]');
+    var f = CCV.FICHAS[vis] || CCV.fichaBasica(vis, etq, estado.datos, estado.res);
+    if (svg && el) {
+      var b = el.getBBox(), pad = 60, asp = 1200 / 520;
+      var w = Math.max(b.width + 2 * pad, 260), h = Math.max(b.height + 2 * pad, w / asp);
+      w = Math.max(w, h * asp);
+      var dest = [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - h / 2, w, h];
+      $$('#corte .el').forEach(function (x) { x.classList.toggle('apagado', x !== el); });
+      animarVB(svg, dest, 650, function () { mostrarFicha(f); });
+    } else mostrarFicha(f);
+  }
+  function cerrarZoom() {
+    $('#zoom').hidden = true; document.body.classList.toggle('sin-scroll', false);
+    var svg = $('#corte svg');
+    $$('#corte .el').forEach(function (x) { x.classList.toggle('apagado', false); });
+    if (svg) animarVB(svg, VB0, 500);
+  }
+  function mostrarFicha(f) {
+    var d = estado.datos, r = estado.res;
+    $('#zRuta').textContent = f.titulo;
+    $('#zTitulo').textContent = f.titulo;
+    $('#zResumen').textContent = f.resumen || '';
+    $('#zArts').innerHTML = (f.articulos || []).map(function (a) { return '<span class="z-art" title="' + esc((CCV.ARTICULOS[a] || {}).t || '') + '">Art. ' + a + '-22</span>'; }).join('');
+    var sec = [];
+    if (f.esquema) sec.push(['zv', 'Vista ampliada', '<div class="z-esquema">' + f.esquema(d, r) + '</div><p class="z-nota">Esquema ilustrativo, no a escala. Cambia con los datos del caso: prueba otro valor de SUBR, SEP o ROD.</p>']);
+    sec.push(['z1', '1 · Rol en el caso', '<div class="z-rol">' + f.rol(d, r).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
+      (f.interacciones && f.interacciones.length ? '<div class="z-inter">' + f.interacciones.map(function (i) { return '<div><b>' + esc(i.con) + '</b><span>' + esc(i.txt) + '</span></div>'; }).join('') + '</div>' : '')]);
+    if (f.tipos) {
+      var t = f.tipos;
+      sec.push(['z2', '2 · Clasificación', '<p>' + esc(t.intro) + '</p><div class="z-escala">' + t.filas.map(function (x) {
+        return '<div class="z-clase n' + x.nivel + '"><div class="z-clase-cab"><b>' + esc(x.nombre) + '</b><span class="z-ref">' + esc(x.ref) + '</span></div><p>' + esc(x.criterio) + '</p><em>' + esc(x.uso) + '</em></div>';
+      }).join('') + '</div>' +
+        (f.simulador === 'cbr' ? '<div class="z-sim"><h4>Simulador de capacidad de soporte</h4><label for="zCBR">CBR de la subrasante: <output id="zCBRv">4</output> %</label>' +
+          '<input type="range" id="zCBR" min="0.5" max="20" step="0.5" value="4"><div class="z-reglas" id="zCBRr"></div>' +
+          '<div class="z-cap">' + t.capacidad.map(function (c) { return '<div><b>' + esc(c.rango) + '</b> ' + esc(c.txt) + ' <span class="z-ref">' + esc(c.ref) + '</span></div>'; }).join('') + '</div></div>' : '')]);
+    }
+    sec.push(['z3', '3 · Materiales y soluciones', '<div class="z-sols">' + (f.soluciones || []).map(function (x) {
+      var act = x.activa(d);
+      return '<div class="z-sol' + (act ? ' activa' : '') + '"><div class="z-sol-cab"><b>' + esc(x.nombre) + '</b>' + (act ? '<span class="z-pill">En este caso</span>' : '') + '</div><p>' + esc(x.txt) + '</p><div class="z-pie"><code>' + esc(x.item) + '</code><span class="z-ref">' + esc(x.ref) + '</span></div></div>';
+    }).join('') + '</div>']);
+    if ((f.normas && f.normas.length) || (f.controles && f.controles.length)) {
+      sec.push(['z4', '4 · Normativa y ensayos', (f.normas.length ? '<h4>Normas de ensayo citadas</h4><div class="tabla-env"><table class="tabla"><thead><tr><th>Norma</th><th>Qué mide</th><th>Dónde se cita</th></tr></thead><tbody>' +
+        f.normas.map(function (n) { return '<tr><td><code>' + esc(n.cod) + '</code></td><td>' + esc(n.que) + '</td><td class="tenue">' + esc(n.ref) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+        (f.controles.length ? '<h4>Criterios de recibo</h4><div class="tabla-env"><table class="tabla"><thead><tr><th>Control</th><th>Criterio</th><th>Ref.</th></tr></thead><tbody>' +
+          f.controles.map(function (n) { return '<tr><td><b>' + esc(n.que) + '</b></td><td>' + esc(n.criterio) + '</td><td class="tenue">' + esc(n.ref) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '')]);
+    }
+    if (f.verificar && f.verificar.length) sec.push(['zx', 'Pendiente de verificar', '<ul class="z-verif">' + f.verificar.map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ul>']);
+    $('#zNav').innerHTML = sec.map(function (s) { return '<a href="#' + s[0] + '" data-ir="' + s[0] + '">' + s[1] + '</a>'; }).join('');
+    $('#zCuerpo').innerHTML = sec.map(function (s) { return '<section id="' + s[0] + '" class="z-sec"><h3>' + s[1] + '</h3>' + s[2] + '</section>'; }).join('') +
+      '<p class="z-fuente">Fuente: Especificaciones Generales de Construcción de Carreteras INVIAS 2022, numerales indicados en cada dato.' + (f.basica ? '' : ' Contenido contrastado con el PDF oficial.') + '</p>';
+    $$('#zNav a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); var tg = document.getElementById(a.dataset.ir); if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    var cbr = $('#zCBR');
+    if (cbr) {
+      var upd = function () {
+        var v = parseFloat(cbr.value); $('#zCBRv').textContent = v;
+        $('#zCBRr').innerHTML = CCV.evaluarCBR(v).map(function (x) { return '<div class="z-r ' + x.nivel + '">' + esc(x.t) + ' <span class="z-ref">' + esc(x.ref) + '</span></div>'; }).join('');
+      };
+      cbr.addEventListener('input', upd); upd();
+    }
+    $('#zoom').hidden = false; document.body.classList.toggle('sin-scroll', true);
+    $('.zoom-panel').scrollTop = 0; $('#zCerrar').focus();
+  }
+
   function secuencia() {
     clearTimeout(animando);
     var els = $$('#corte .el');
@@ -155,7 +237,7 @@
     var r = estado.res;
     $('#tAct').innerHTML = '<thead><tr><th>N.º</th><th>Cap.</th><th>Art.</th><th>Ítem</th><th>Descripción</th><th>Unidad</th><th>Regla que la activó</th></tr></thead><tbody>' +
       (r.activadas.length ? r.activadas.map(function (a) {
-        return '<tr><td>' + a.n + '</td><td>' + a.cap + '</td><td>' + a.art + '</td><td><code>' + a.item + '</code>' + (a.confirmar ? ' <span class="daga" title="Confirmar con especial cuidado en el texto 2022">†</span>' : '') + '</td><td>' + esc(a.d) + '</td><td>' + a.u + '</td><td class="regla">' + esc(a.regla) + '</td></tr>';
+        return '<tr><td>' + a.n + '</td><td>' + a.cap + '</td><td>' + a.art + '</td><td><code>' + a.item + '</code>' + (a.confirmar ? ' <span class="daga" title="Confirmar con especial cuidado en el texto 2022">†</span>' : '') + (a.dif ? ' <span class="dif" title="' + esc(a.dif) + '">≠ oficial</span>' : '') + '</td><td>' + esc(a.d) + '</td><td>' + a.u + '</td><td class="regla">' + esc(a.regla) + '</td></tr>';
       }).join('') : '<tr><td colspan="7" class="vacio">Complete el caso para ver las actividades.</td></tr>') + '</tbody>';
     $('#tDes').innerHTML = '<thead><tr><th>Cap.</th><th>Ítem</th><th>Descripción</th><th>Razón del descarte</th></tr></thead><tbody>' +
       r.descartadas.map(function (a) { return '<tr><td>' + a.cap + '</td><td><code>' + a.item + '</code></td><td>' + esc(a.d) + '</td><td>' + esc(a.razon) + '</td></tr>'; }).join('') + '</tbody>';
@@ -198,7 +280,7 @@
       estado.indice = ix;
       var faltan = estado.res.articulos.filter(function (a) { return !ix.det.rangos[a]; });
       var seg = ((performance.now() - t0) / 1000).toFixed(1);
-      $('#estadoPDF').innerHTML = '<div class="' + (faltan.length ? 'adv' : 'ok-msg') + '">' + (ix.tipo === 'unico' ? ix.paginas + ' páginas leídas' : ix.paginas + ' PDF leídos') + ' en ' + seg + ' s · ' + ix.det.orden.length + ' artículos ubicados por su encabezado «Artículo XXX – 22».' +
+      $('#estadoPDF').innerHTML = '<div class="' + (faltan.length ? 'adv' : 'ok-msg') + '">' + (ix.tipo === 'unico' ? ix.paginas + ' páginas leídas' : ix.paginas + ' PDF leídos') + ' en ' + seg + ' s · ' + ix.det.orden.length + ' artículos ubicados ' + (ix.det.metodo === 'folio' ? 'por el encabezado «Art. XXX» y el folio «XXX - n» de cada página' : 'por su encabezado «Artículo XXX – 22»') + '.' + (ix.det.avisos && ix.det.avisos.length ? '<br><small>' + ix.det.avisos.map(esc).join('<br>') + '</small>' : '') +
         (faltan.length ? '<br>No se encontraron: ' + faltan.join(', ') + '.' : ' Todos los artículos del caso están disponibles.') +
         (ix.sinTexto > ix.paginas * 0.5 ? '<br>⚠ La mayoría de las páginas no tienen texto (¿PDF escaneado?). La búsqueda de encabezados no funcionará.' : '') + '</div>';
       pintarEspec(); pintarEntrega();
@@ -285,6 +367,8 @@
     $('#btnEjemplo').addEventListener('click', function () { cargarTextoCSV(CCV.EJEMPLO_B); $('#mCaso').value = 'Ejemplo'; pintarEntrega(); });
     $('#btnLimpiar').addEventListener('click', function () { estado.datos = {}; volcarFormulario(); recalcular(); });
     $('#btnSecuencia').addEventListener('click', secuencia);
+    $('#zoom').addEventListener('click', function (e) { if (e.target.closest('[data-cerrar]')) cerrarZoom(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#zoom').hidden) cerrarZoom(); });
     $('#btnTodo').addEventListener('click', function () { clearTimeout(animando); $('#paso').textContent = ''; $$('#corte .el').forEach(function (el) { el.classList.remove('oculto'); }); });
     $$('#filtrosMatriz .chip').forEach(function (c) {
       c.addEventListener('click', function () { estado.filtro = c.dataset.f; $$('#filtrosMatriz .chip').forEach(function (x) { x.classList.toggle('activo', x === c); }); pintarMatriz(); });

@@ -34,6 +34,8 @@
       return { 'Regla': m.act.id, 'Ítem': m.act.item, 'Condición (Y lógico)': CCV.textoCondicion(m.act), 'Valores del caso': m.trazas.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + (x.ok ? x.txtOk : x.txtNo); }).join(' | '), 'Resultado': m.ok ? 'ACTIVADA' : 'Descartada' };
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mat), 'Matriz de decisión');
+    var difs = CCV.CATALOGO.filter(function (a) { return a.dif; }).map(function (a) { return { 'Ítem': a.item, 'Aplica al caso': r.activadas.some(function (x) { return x.item === a.item; }) ? 'Sí' : 'No', 'Diferencia Anexo A vs. texto oficial': a.dif }; });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(difs), 'Diferencias INVIAS');
     wb.Props = { Title: 'Tabla de actividades ' + (meta.carpeta || ''), Author: 'Grupo ' + meta.grupo };
     return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   };
@@ -136,6 +138,11 @@
       { columnStyles: { 0: { cellWidth: 9 }, 1: { cellWidth: 9 }, 2: { cellWidth: 10 }, 3: { cellWidth: 15 }, 5: { cellWidth: 14 }, 6: { cellWidth: 42 } } });
     var conf = r.activadas.filter(function (a) { return a.confirmar; });
     if (conf.length) p('Los ítems ' + conf.map(function (a) { return a.item; }).join(', ') + ' están marcados en el Anexo A para confirmarse con especial cuidado en el texto 2022, porque el artículo cambió de estructura frente a ediciones anteriores.', { size: 9, i: true });
+    var difs = CCV.CATALOGO.filter(function (a) { return a.dif; });
+    var difAct = difs.filter(function (a) { return r.activadas.some(function (x) { return x.item === a.item; }); });
+    h2('Diferencias detectadas frente al texto oficial INVIAS 2022');
+    p('Al contrastar el Anexo A con el numeral «Ítem de pago» de cada artículo del PDF oficial se encontraron las diferencias siguientes. Conforme al numeral 3 de la actividad, la aplicación usa el valor oficial.' + (difAct.length ? ' Afectan a este caso: ' + difAct.map(function (a) { return a.item; }).join(', ') + '.' : ' Ninguna afecta a este caso.'), { size: 9 });
+    tabla(['Ítem', 'Diferencia y valor oficial usado'], difs.map(function (a) { return [a.item + (difAct.indexOf(a) >= 0 ? ' *' : ''), a.dif]; }), { styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.4 }, columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold' } } });
     if (extraccion && extraccion.verif) {
       var dif = extraccion.verif.filter(function (v) { return v.estado !== 'encontrado'; });
       h2('Verificación contra el texto oficial');
