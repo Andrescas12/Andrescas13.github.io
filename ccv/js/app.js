@@ -374,6 +374,8 @@
       r.articulos.map(function (a, i) { return '│   ' + (i === r.articulos.length - 1 ? '└── ' : '├── ') + CCV.nombreArchivoArticulo(a); }).join('\n') +
       '\n└── informe/\n    └── Informe_' + m.carpeta + '.pdf';
     guardar('meta', { g: $('#mGrupo').value, c: $('#mCaso').value, i: $('#mInt').value });
+    var qs = '?g=' + encodeURIComponent(m.grupo) + '&c=' + encodeURIComponent(m.caso) + '&i=' + encodeURIComponent(m.integrantes);
+    $('#lnkManual').href = 'docs/manual.html' + qs; $('#lnkDecl').href = 'docs/declaracion_ia.html' + qs;
   }
   function descargar(nombre, datos, tipo) {
     var blob = datos instanceof Blob ? datos : new Blob([datos], { type: tipo || 'application/octet-stream' });

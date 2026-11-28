@@ -415,4 +415,6 @@ body.sin-scroll { overflow: hidden; }
   .corte .foco-marco, .corte .agua, .z-esquema .z-agua-l, .z-esquema .z-flujo, .z-esquema .z-pto circle:first-child, .z-esquema .z-sub { animation: none !important; }
 }
 
+.docs-entrega { margin-bottom: 10px; }
+.docs-entrega .btn { text-decoration: none; }
 .zoom[hidden], [hidden] { display: none !important; }

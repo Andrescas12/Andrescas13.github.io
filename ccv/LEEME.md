@@ -10,6 +10,11 @@ Especificaciones Generales de Construcción de Carreteras INVIAS 2022 (Actividad
 4. Pestaña 4: seleccione el PDF oficial EGCC 2022 guardado localmente (o el .zip de artículos).
 5. Pestaña 5: escriba grupo y caso, y pulse **Generar Grupo_X_Caso_Y.zip**.
 
+## Documentos de la entrega previa
+- `docs/manual.html`: manual de uso de una página.
+- `docs/declaracion_ia.html`: declaración de uso de inteligencia artificial (numeral 9).
+Se abren desde la pestaña 5 (toman grupo e integrantes de allí) y se guardan en PDF con **Imprimir**.
+
 ## Dónde está cada cosa
 - `js/catalogo.js`: catálogo del Anexo A y reglas de activación (editar aquí si el texto oficial difiere).
 - `js/reglas.js`: motor de reglas, lectura de CSV, validación (R3) y justificación por capítulo.
