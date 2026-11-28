@@ -415,6 +415,28 @@ body.sin-scroll { overflow: hidden; }
   .corte .foco-marco, .corte .agua, .z-esquema .z-agua-l, .z-esquema .z-flujo, .z-esquema .z-pto circle:first-child, .z-esquema .z-sub { animation: none !important; }
 }
 
+/* Revisión previa a la entrega */
+.revision { grid-column: 1 / -1; }
+.rev-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.rev-cab h3 { margin: 0; }
+.rev-resumen { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--borde); background: var(--sup2); margin-bottom: 10px; }
+.rev-resumen.ok { border-color: #2f7d4f; background: rgba(47,125,79,.12); }
+.rev-resumen.adv { border-color: #c48c28; background: rgba(196,140,40,.13); }
+.rev-resumen.mal { border-color: #b8432f; background: rgba(184,67,47,.12); }
+.rev-resumen.corre b::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: revGira .8s linear infinite; vertical-align: -1px; }
+@keyframes revGira { to { transform: rotate(360deg); } }
+.rev-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 4px 18px; }
+.rev-lista li { display: flex; gap: 9px; align-items: flex-start; padding: 5px 0; border-bottom: 1px dashed var(--borde); min-width: 0; }
+.rev-lista li.rev-g { grid-column: 1 / -1; border: 0; padding: 10px 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--azul); }
+.rev-lista li div { min-width: 0; overflow-wrap: anywhere; }
+.rev-lista b { display: block; font-weight: 600; font-size: 13px; }
+.rev-lista small { display: block; color: var(--tenue); font-size: 12px; margin-top: 1px; }
+.rev-ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; margin-top: 1px; }
+.rev-ok .rev-ic { background: #2f7d4f; }
+.rev-adv .rev-ic { background: #c48c28; }
+.rev-mal .rev-ic { background: #b8432f; }
+.rev-info .rev-ic { background: var(--azul2); }
+@media (prefers-reduced-motion: reduce) { .rev-resumen.corre b::after { animation: none; } }
 .docs-entrega { margin-bottom: 10px; }
 .docs-entrega .btn { text-decoration: none; }
 .zoom[hidden], [hidden] { display: none !important; }

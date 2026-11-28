@@ -32,6 +32,8 @@
     return cargaWorker;
   }
 
+  CCV.prepararPdfjs = prepararPdfjs;
+
   /* Reconstruye las líneas de texto de una página a partir de los fragmentos de pdf.js */
   function lineasDePagina(tc, alto) {
     var items = tc.items.filter(function (i) { return i.str && i.str.trim() !== ''; }).map(function (i) {

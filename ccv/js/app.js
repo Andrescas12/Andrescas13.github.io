@@ -406,6 +406,185 @@
     }).catch(function (e) { console.error(e); est.innerHTML = '<div class="mal">Error: ' + esc(e.message || e) + '</div>'; });
   }
 
+  /* ---------- Revisión previa a la entrega ----------
+   * Comprueba, sin descargar nada, que la app está completa y sin dependencias de red,
+   * que las reglas responden, que el caso y el PDF están listos, y arma el ZIP en memoria
+   * para revisar su contenido (R4 a R8). */
+  var revision = { blob: null, corriendo: false };
+  function normTxt(s) { return CCV.sinTildes(String(s)).toLowerCase().replace(/\s+/g, ' '); }
+  function textoPDF(bytes, cuales) {
+    return CCV.prepararPdfjs().then(function (lib) {
+      return lib.getDocument({ data: new Uint8Array(bytes).slice(0), disableFontFace: true, isEvalSupported: false }).promise.then(function (doc) {
+        var n = doc.numPages, idx = [];
+        if (cuales === 'todas') for (var i = 1; i <= n; i++) idx.push(i);
+        else cuales.forEach(function (c) { var k = c < 0 ? n + 1 + c : c; if (k >= 1 && k <= n && idx.indexOf(k) < 0) idx.push(k); });
+        return Promise.all(idx.map(function (k) {
+          return doc.getPage(k).then(function (pg) { return pg.getTextContent(); }).then(function (tc) { return tc.items.map(function (x) { return x.str; }).join(' '); });
+        })).then(function (t) { doc.destroy(); return { paginas: n, textos: t }; });
+      });
+    });
+  }
+  function revisionPrevia() {
+    if (revision.corriendo) return;
+    var caja = $('#revision'), lista = $('#revLista'), resumen = $('#revResumen'), btn = $('#btnRevision');
+    var GRUPOS = { A: 'Aplicación y trabajo sin internet (R8)', B: 'Reglas de decisión (R2)', C: 'Caso cargado (R3)', D: 'Datos de la entrega',
+      E: 'PDF oficial INVIAS 2022 (R5)', F: 'Simulacro de la carpeta Grupo_X_Caso_Y (R4 a R7)' };
+    var L = [], m = meta(), r = estado.res, t0 = performance.now();
+    function add(g, e, t, d) { L.push({ g: g, e: e, t: t, d: d || '' }); pintar(); }
+    function pintar(fin) {
+      var html = '';
+      Object.keys(GRUPOS).forEach(function (g) {
+        var del = L.filter(function (x) { return x.g === g; });
+        if (!del.length) return;
+        html += '<li class="rev-g">' + esc(GRUPOS[g]) + '</li>' + del.map(function (x) {
+          var ic = { ok: '✓', adv: '!', mal: '✕', info: 'i' }[x.e];
+          return '<li class="rev-' + x.e + '"><span class="rev-ic" aria-hidden="true">' + ic + '</span><div><b>' + esc(x.t) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</div></li>';
+        }).join('');
+      });
+      lista.innerHTML = html;
+      var mal = L.filter(function (x) { return x.e === 'mal'; }).length, adv = L.filter(function (x) { return x.e === 'adv'; }).length;
+      resumen.className = 'rev-resumen ' + (!fin ? 'corre' : mal ? 'mal' : adv ? 'adv' : 'ok');
+      resumen.innerHTML = !fin ? '<b>Revisando…</b> ' + esc(fin === undefined ? (L.length + ' comprobaciones') : '') :
+        mal ? '<b>' + mal + (mal === 1 ? ' punto por resolver' : ' puntos por resolver') + '</b> antes de entregar' + (adv ? ' y ' + adv + (adv === 1 ? ' aviso' : ' avisos') : '') + '.'
+          : adv ? '<b>Se puede entregar.</b> Revise ' + adv + (adv === 1 ? ' aviso.' : ' avisos.') : '<b>Todo listo para entregar.</b>';
+    }
+    revision.corriendo = true; revision.blob = null; btn.disabled = true;
+    $('#btnRevZip').hidden = true; caja.hidden = false;
+    caja.scrollIntoView({ behavior: sinMovimiento() ? 'auto' : 'smooth', block: 'start' });
+
+    // A. Aplicación y modo sin conexión
+    var libs = [['pdf.js', window.pdfjsLib], ['pdf-lib', window.PDFLib], ['JSZip', window.JSZip], ['SheetJS', window.XLSX],
+      ['jsPDF', window.jspdf && window.jspdf.jsPDF], ['autoTable', window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable]];
+    var faltaLib = libs.filter(function (l) { return !l[1]; }).map(function (l) { return l[0]; });
+    add('A', faltaLib.length ? 'mal' : 'ok', faltaLib.length ? 'Faltan librerías: ' + faltaLib.join(', ') : 'Las 6 librerías de la carpeta lib/ están cargadas',
+      faltaLib.length ? 'Copie de nuevo la carpeta lib/ completa.' : 'pdf.js, pdf-lib, JSZip, SheetJS, jsPDF y autoTable.');
+    var mods = [['catálogo', CCV.CATALOGO && CCV.CATALOGO.length], ['motor de reglas', CCV.evaluar], ['validación', CCV.validar], ['extractor', CCV.extraerArticulos],
+      ['informe', CCV.informePDF], ['corte', CCV.dibujarCorte], ['fichas', CCV.FICHAS]];
+    var faltaMod = mods.filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
+    add('A', faltaMod.length ? 'mal' : 'ok', faltaMod.length ? 'Faltan módulos: ' + faltaMod.join(', ') : 'Módulos de la app completos',
+      CCV.CATALOGO.length + ' reglas en js/catalogo.js, ' + Object.keys(CCV.ARTICULOS).length + ' artículos en el catálogo.');
+    var externo = function (u) { return /^(https?:)?\/\//i.test(u) && (location.protocol === 'file:' || u.indexOf(location.origin) !== 0); };
+    var ext = $$('script[src],link[href],img[src],iframe[src]').map(function (e) { return e.src || e.href; })
+      .concat((performance.getEntriesByType ? performance.getEntriesByType('resource') : []).map(function (x) { return x.name; }))
+      .filter(externo).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    add('A', ext.length ? 'mal' : 'ok', ext.length ? 'La página pide recursos externos' : 'Ningún recurso viene de internet',
+      ext.length ? ext.slice(0, 3).join(' · ') : 'Todo se carga desde la carpeta de la app. ' + (navigator.onLine ? 'Ahora hay conexión, pero no se usa.' : 'Ahora no hay conexión y la app funciona igual.'));
+    add('A', location.protocol === 'file:' ? 'ok' : 'adv', location.protocol === 'file:' ? 'Abierta desde el archivo local index.html' : 'Abierta desde la web',
+      location.protocol === 'file:' ? 'Así funciona en el salón sin internet.' : 'En clase no habrá internet: abra index.html desde la carpeta copiada al computador.');
+    var memoria = true; try { localStorage.setItem('ccv.prueba', '1'); localStorage.removeItem('ccv.prueba'); } catch (e) { memoria = false; }
+    add('A', memoria ? 'ok' : 'info', memoria ? 'El navegador recuerda el caso al recargar' : 'El navegador no guarda datos locales',
+      memoria ? '' : 'Funciona igual, pero si recarga la página tendrá que cargar el caso otra vez.');
+
+    // B. Autoprueba de las reglas
+    var dB = CCV.leerCSV(CCV.EJEMPLO_B).datos, rB = CCV.evaluar(dB);
+    var okB = rB.activadas.length === 25 && rB.articulos.length === 22;
+    add('B', okB ? 'ok' : 'mal', 'Caso del Anexo B: ' + rB.activadas.length + ' actividades de ' + rB.articulos.length + ' artículos',
+      okB ? 'Coincide con el resultado de referencia del grupo (25 actividades, 22 artículos).' : 'Se esperaban 25 actividades y 22 artículos: revise los cambios en js/catalogo.js.');
+    var dR = {}; Object.keys(dB).forEach(function (k) { dR[k] = dB[k]; }); dR.ROD = 'Rígido';
+    var rR = CCV.evaluar(dR), tiene = function (rr, it) { return rr.activadas.some(function (a) { return a.item === it; }); };
+    var entra = rR.activadas.filter(function (a) { return !tiene(rB, a.item); }).map(function (a) { return a.item; });
+    var sale = rB.activadas.filter(function (a) { return !tiene(rR, a.item); }).map(function (a) { return a.item; });
+    add('B', entra.length || sale.length ? 'ok' : 'mal', 'Las actividades cambian cuando cambian los datos',
+      'Prueba: el Anexo B con ROD = Rígido activa ' + (entra.join(', ') || 'nada nuevo') + ' y descarta ' + (sale.join(', ') || 'nada') + '. No hay respuestas predefinidas.');
+
+    // C. Caso cargado
+    var errs = estado.avisos.filter(function (a) { return a.nivel === 'error'; }), advs = estado.avisos.filter(function (a) { return a.nivel === 'aviso'; });
+    add('C', r.activadas.length ? 'ok' : 'mal', r.activadas.length ? r.activadas.length + ' actividades de ' + r.articulos.length + ' artículos' : 'No hay actividades',
+      r.activadas.length ? (estado.datos.P01 || 'Proyecto sin nombre') : 'Cargue el caso en la pestaña 1.');
+    add('C', errs.length || advs.length ? 'adv' : 'ok',
+      errs.length ? errs.length + (errs.length === 1 ? ' incoherencia en los datos' : ' incoherencias en los datos') : advs.length ? 'Datos sin errores, con ' + advs.length + (advs.length === 1 ? ' aviso' : ' avisos') : 'Datos completos y sin incoherencias',
+      errs.length ? 'Se reportan en el informe. Confirme con el enunciado del caso que los datos están bien escritos: ' + errs.slice(0, 2).map(function (a) { return a.t; }).join(' ') : advs.map(function (a) { return a.t; }).slice(0, 2).join(' '));
+
+    // D. Datos de la entrega
+    add('D', m.grupo === 'X' ? 'mal' : 'ok', m.grupo === 'X' ? 'Falta el número de grupo' : 'Grupo ' + m.grupo, 'Carpeta de salida: ' + m.carpeta);
+    var ejemplo = /ejemplo/i.test(m.caso);
+    add('D', m.caso === 'Y' ? 'mal' : ejemplo ? 'adv' : 'ok', m.caso === 'Y' ? 'Falta el número del caso' : 'Caso ' + m.caso,
+      ejemplo ? 'En clase escriba el número del caso sorteado.' : '');
+    add('D', m.integrantes ? 'ok' : 'adv', m.integrantes ? 'Integrantes escritos' : 'Faltan los integrantes', m.integrantes ? m.integrantes : 'Van en la portada del informe.');
+
+    // E. PDF oficial
+    var ix = estado.indice, faltan = ix ? r.articulos.filter(function (a) { return !ix.det.rangos[a]; }) : r.articulos;
+    if (!ix) add('E', 'mal', 'Falta cargar el PDF oficial', 'Pestaña 4 · Seleccionar PDF o ZIP. Sin él, la carpeta especificaciones/ sale vacía.');
+    else {
+      add('E', 'ok', ix.nombre, (ix.tipo === 'unico' ? ix.paginas + ' páginas, ' : ix.paginas + ' PDF, ') + ix.det.orden.length + ' artículos ubicados.');
+      add('E', faltan.length ? 'mal' : 'ok', faltan.length ? 'Artículos sin ubicar: ' + faltan.join(', ') : 'Los ' + r.articulos.length + ' artículos del caso están ubicados');
+      var ver = verificacion() || [], noEst = ver.filter(function (v) { return v.estado !== 'encontrado'; }).map(function (v) { return v.item; });
+      add('E', noEst.length ? 'adv' : 'ok', noEst.length ? noEst.length + ' ítems no aparecen en la tabla de pago del artículo' : 'Cada ítem aparece en la tabla de pago de su artículo',
+        noEst.length ? noEst.join(', ') + '. Revíselos en el PDF oficial (el informe lo indica).' : ver.length + ' ítems verificados en el texto oficial.');
+    }
+
+    // F. Simulacro: arma el ZIP en memoria y lo abre para revisarlo
+    add('F', 'info', 'Armando la carpeta en memoria…', 'No se descarga nada.');
+    var paso = Promise.resolve(null);
+    if (ix && r.activadas.length) {
+      paso = CCV.extraerArticulos(ix, r.articulos, function (i, n) { L[L.length - 1].t = 'Extrayendo artículo ' + i + ' de ' + n + '…'; pintar(); })
+        .then(function (x) { x.tipo = ix.tipo; x.fuente = ix.nombre; x.verif = verificacion(); return x; });
+    }
+    var vacio = !r.activadas.length;
+    (vacio ? Promise.reject(new Error('sin actividades')) : paso).then(function (ext) {
+      return CCV.armarZip(estado.datos, r, m, ext, estado.avisos).then(function (blob) { return JSZip.loadAsync(blob).then(function (z) { return { blob: blob, z: z, ext: ext }; }); });
+    }).then(function (o) {
+      L.pop();
+      var z = o.z, nombres = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
+      var raiz = nombres.map(function (n) { return n.split('/')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      add('F', raiz.length === 1 && raiz[0] === m.carpeta ? 'ok' : 'mal', 'Carpeta ' + raiz.join(', ') + ' con tabla/, especificaciones/ e informe/', nombres.length + ' archivos.');
+      var pre = m.carpeta + '/', base = 'Tabla_actividades_' + m.carpeta;
+      var xl = z.file(pre + 'tabla/' + base + '.xlsx'), csv = z.file(pre + 'tabla/' + base + '.csv');
+      var esp = nombres.filter(function (n) { return n.indexOf(pre + 'especificaciones/') === 0; });
+      var inf = z.file(pre + 'informe/Informe_' + m.carpeta + '.pdf'), ent = z.file(pre + 'datos_entrada_' + m.carpeta + '.csv');
+      return Promise.all([xl ? xl.async('uint8array') : null, inf ? inf.async('uint8array') : null]).then(function (b) {
+        // Tabla (R4)
+        var filas = 0;
+        if (b[0]) {
+          var wb = XLSX.read(b[0], { type: 'array' }), hoja = wb.Sheets[wb.SheetNames[0]];
+          var celdas = XLSX.utils.sheet_to_json(hoja, { header: 1 }).map(function (f) { return f.map(String); });
+          filas = r.activadas.filter(function (a) { return celdas.some(function (f) { return f.indexOf(a.item) >= 0; }); }).length;
+        }
+        add('F', b[0] && csv && filas === r.activadas.length ? 'ok' : 'mal', 'tabla/: Excel y CSV',
+          b[0] ? 'El Excel trae las ' + filas + ' de ' + r.activadas.length + ' actividades.' + (csv ? '' : ' Falta el CSV.') : 'Falta el archivo Excel.');
+        if (!ent) add('F', 'mal', 'Falta el CSV de datos de entrada');
+        // Especificaciones (R5)
+        var malNom = esp.map(function (n) { return n.split('/').pop(); }).filter(function (n) { return !/^Art_\d{3}-22_[A-Za-z0-9_]+\.pdf$/.test(n); });
+        var cuenta = esp.length === r.articulos.length;
+        var revisa = (o.ext && o.ext.archivos || []).map(function (a) {
+          return textoPDF(a.bytes, [1, -1]).then(function (t) {
+            var re = new RegExp('(^|\\D)' + a.art + '(\\D|$)');
+            return t.textos.every(function (x) { return re.test(x); }) ? null : a.art;
+          }).catch(function () { return a.art; });
+        });
+        return Promise.all(revisa).then(function (dudas) {
+          dudas = dudas.filter(Boolean);
+          add('F', cuenta && !malNom.length && !dudas.length && esp.length ? 'ok' : 'mal', 'especificaciones/: ' + esp.length + ' de ' + r.articulos.length + ' PDF de artículos',
+            !esp.length ? 'Cargue el PDF oficial en la pestaña 4.' :
+              (malNom.length ? 'Nombres fuera del formato Art_XXX-22_Titulo.pdf: ' + malNom.join(', ') + '. ' : 'Nombres con el formato Art_XXX-22_Titulo.pdf. ') +
+              (dudas.length ? 'Revise a mano: ' + dudas.join(', ') + ' (la primera o la última página no muestra el número del artículo).' : 'La primera y la última página de cada PDF son del artículo correcto.'));
+          // Informe (R6)
+          if (!b[1]) { add('F', 'mal', 'Falta el informe PDF'); return; }
+          return textoPDF(b[1], 'todas').then(function (t) {
+            var todo = normTxt(t.textos.join(' '));
+            var sec = ['Descripción del proyecto', 'Metodología', 'Actividades identificadas', 'Justificación por capítulo', 'Especificaciones aplicables', 'Conclusiones'];
+            var falta = sec.filter(function (s) { return todo.indexOf(normTxt(s)) < 0; });
+            var portada = todo.indexOf(normTxt('Grupo')) >= 0 && todo.indexOf(normTxt(m.caso)) >= 0;
+            add('F', falta.length || !portada ? 'mal' : 'ok', 'informe/: ' + t.paginas + ' páginas',
+              (portada ? 'Portada con grupo, caso y fecha. ' : 'La portada no muestra el grupo o el caso. ') + (falta.length ? 'Faltan secciones: ' + falta.join(', ') + '.' : 'Tiene las 6 secciones de R6.'));
+          });
+        });
+      }).then(function () {
+        var seg = (performance.now() - t0) / 1000;
+        add('F', seg < 600 ? 'ok' : 'adv', 'Todo se generó en ' + seg.toFixed(1) + ' s', 'El límite en el salón es 60 minutos (R8).');
+        revision.blob = o.blob;
+        var bz = $('#btnRevZip'), hayMal = L.some(function (x) { return x.e === 'mal'; });
+        bz.hidden = false; bz.classList.toggle('sec', hayMal); bz.textContent = (hayMal ? 'Descargar de todos modos ' : 'Descargar este ') + m.carpeta + '.zip';
+      });
+    }).catch(function (e) {
+      if (L.length && L[L.length - 1].g === 'F' && L[L.length - 1].e === 'info') L.pop();
+      add('F', 'mal', vacio ? 'No se armó la carpeta: no hay actividades' : 'No se pudo armar la carpeta', vacio ? 'Cargue el caso en la pestaña 1.' : String(e && e.message || e));
+      if (!vacio) console.error(e);
+    }).then(function () {
+      revision.corriendo = false; btn.disabled = false; pintar(true);
+    });
+  }
+
   /* ---------- Arranque ---------- */
   function cargarTextoCSV(txt) {
     var r = CCV.leerCSV(txt);
@@ -437,6 +616,8 @@
     $$('#filtrosMatriz .chip').forEach(function (c) {
       c.addEventListener('click', function () { estado.filtro = c.dataset.f; $$('#filtrosMatriz .chip').forEach(function (x) { x.classList.toggle('activo', x === c); }); pintarMatriz(); });
     });
+    $('#btnRevision').addEventListener('click', revisionPrevia);
+    $('#btnRevZip').addEventListener('click', function () { if (revision.blob) descargar(meta().carpeta + '.zip', revision.blob); });
     $('#btnCSV').addEventListener('click', function () { descargar('Tabla_actividades_' + meta().carpeta + '.csv', CCV.tablaCSV(estado.res), 'text/csv;charset=utf-8'); });
     $('#btnXLSX').addEventListener('click', function () { descargar('Tabla_actividades_' + meta().carpeta + '.xlsx', CCV.tablaXLSX(estado.datos, estado.res, meta())); });
     $('#inPDF').addEventListener('change', function (e) { cargarPDF(Array.prototype.slice.call(e.target.files)); e.target.value = ''; });

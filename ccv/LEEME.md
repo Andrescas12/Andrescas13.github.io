@@ -8,7 +8,8 @@ Especificaciones Generales de Construcción de Carreteras INVIAS 2022 (Actividad
 2. Abra `index.html` con Chrome o Edge (doble clic). No necesita instalar nada.
 3. Pestaña 1: cargue el caso (formulario o `Cargar CSV`, formato `campo;valor` como `ejemplos/caso_anexo_B.csv`).
 4. Pestaña 4: seleccione el PDF oficial EGCC 2022 guardado localmente (o el .zip de artículos).
-5. Pestaña 5: escriba grupo y caso, y pulse **Generar Grupo_X_Caso_Y.zip**.
+5. Pestaña 5: escriba grupo y caso, pulse **Revisión previa a la entrega** y luego **Generar Grupo_X_Caso_Y.zip**
+   (o descargue directamente el ZIP que la revisión ya armó y comprobó).
 
 ## Documentos de la entrega previa
 - `docs/manual.html`: manual de uso de una página.

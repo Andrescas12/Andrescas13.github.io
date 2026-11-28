@@ -112,6 +112,7 @@
         <button class="btn grande" id="btnZip">Generar Grupo_X_Caso_Y.zip</button>
         <div class="acciones">
           <button class="btn sec" id="btnInforme">Solo el informe (PDF)</button>
+          <button class="btn sec" id="btnRevision" title="Comprueba la app, el caso, el PDF y la carpeta antes de entregar">Revisión previa a la entrega</button>
         </div>
         <div id="estadoZip" class="estado"></div>
       </div>
@@ -123,6 +124,14 @@
           <a class="btn sec" id="lnkDecl" href="docs/declaracion_ia.html" target="_blank" rel="noopener">Declaración de uso de IA</a>
         </div>
         <p class="ayuda">La matriz de decisión documentada va dentro del informe, y la salida del Anexo B se obtiene con <b>Caso Anexo B</b> y el botón de generar.</p>
+      </div>
+      <div class="tarjeta revision" id="revision" hidden aria-live="polite">
+        <div class="rev-cab">
+          <h3>Revisión previa a la entrega</h3>
+          <button class="btn" id="btnRevZip" hidden>Descargar este ZIP</button>
+        </div>
+        <div id="revResumen" class="rev-resumen"></div>
+        <ul class="rev-lista" id="revLista"></ul>
       </div>
       <div class="tarjeta arbol-carpeta">
         <h3>Estructura de la carpeta (R7)</h3>
