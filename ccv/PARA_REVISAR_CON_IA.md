@@ -1,4 +1,4 @@
-# Vía Nueva · Guía de traspaso para revisar la app (Grupo 5)
+# Vía Nueva · Guía de traspaso para revisar la app (Grupo 7)
 
 Este archivo sirve para que otra persona del grupo revise la aplicación y, si hace falta, la siga
 mejorando con su propia IA (ChatGPT, Gemini, Claude u otra). Tiene cuatro partes:
@@ -28,7 +28,7 @@ mejorando con su propia IA (ChatGPT, Gemini, Claude u otra). Tiene cuatro partes
 | `ViaNueva_CCV.zip` (la carpeta de la app completa) | Es la aplicación. Se descomprime y se abre `index.html`. |
 | `Actividad_Final_CCV_2026-II.pdf` | El enunciado con los requisitos R1 a R8 y los Anexos A y B. |
 | PDF oficial *Especificaciones Generales de Construcción de Carreteras 2022* (INVIAS) | Para probar la extracción de artículos. Pesa unos 22 MB en la versión comprimida. |
-| `entrega/Manual_de_uso_Grupo_5.pdf` y `entrega/Declaracion_uso_IA_Grupo_5.pdf` | Para revisar también los documentos de la entrega previa. |
+| `entrega/Manual_de_uso_Grupo_7.pdf` y `entrega/Declaracion_uso_IA_Grupo_7.pdf` | Para revisar también los documentos de la entrega previa. |
 
 ---
 
@@ -44,7 +44,7 @@ encontrar errores con evidencia, no reescribirla ni cambiar su diseño.
 
 CONTEXTO DE LA ACTIVIDAD
 - Universidad La Gran Colombia, Construcción y Conservación de Vías 2026-II. Docente: Ing. Mario César
-  Romero López. Somos el Grupo 5.
+  Romero López. Somos el Grupo 7.
 - Entrega y evaluación: martes 1 de diciembre de 2026, 7:30 p. m. Ese día se sortea un caso, lo cargamos
   y la app debe generar todo en menos de 60 minutos, en el salón y SIN internet. Después hay 5 minutos
   de sustentación donde el docente pregunta por las reglas que activaron o descartaron actividades, y

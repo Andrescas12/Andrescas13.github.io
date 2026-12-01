@@ -20,7 +20,7 @@
       <div class="sobre">Universidad La Gran Colombia · Construcción y Conservación de Vías · 2026-II · Actividad final</div>
       <h1>Declaración de uso de <span>inteligencia artificial</span></h1>
     </div>
-    <div class="grupo">Grupo <b data-meta="g">5</b> · Aplicación <b>Vía Nueva</b><br><span data-meta="fecha"></span></div>
+    <div class="grupo">Grupo <b data-meta="g">7</b> · Aplicación <b>Vía Nueva</b><br><span data-meta="fecha"></span></div>
   </header>
 
   <p style="margin-top:8px">En cumplimiento del numeral 9 del enunciado, el grupo declara qué herramientas de inteligencia artificial
@@ -30,33 +30,34 @@
   <table>
     <tr><th style="width:24%">Herramienta</th><th>Uso</th><th style="width:18%">Periodo</th></tr>
     <tr><td><b>Claude</b> (asistente de IA de Anthropic), en claude.ai</td>
-      <td>Programación de la aplicación a partir del enunciado, los Anexos A y B y el PDF oficial INVIAS 2022 que entregó el grupo;
+      <td>Programación de la aplicación a partir de la información proporcionada por el grupo;
         pruebas automáticas en navegador; borradores del manual y de esta declaración.</td>
       <td>Noviembre de 2026</td></tr>
-    <tr><td contenteditable="true">Otras herramientas de IA</td><td contenteditable="true">Ninguna.</td><td contenteditable="true">—</td></tr>
+    <tr><td><b>Gemini</b> (asistente de IA de Google)</td>
+      <td>Mejoramiento del diseño y de la paleta de colores de la aplicación.</td>
+      <td>Noviembre de 2026</td></tr>
   </table>
-  <p>Las librerías incluidas en <code>lib/</code> (pdf.js, pdf-lib, JSZip, SheetJS y jsPDF) son software libre de terceros, no IA.</p>
+  <p>Las librerías incluidas en la aplicación (pdf.js, pdf-lib, JSZip, SheetJS y jsPDF) son software libre de terceros, no IA.</p>
 
   <h2><span class="n">2</span>Partes en las que se usó</h2>
   <table>
     <tr><th style="width:27%">Parte de la aplicación</th><th>Qué hizo la IA</th></tr>
-    <tr><td>Catálogo y reglas de decisión<br><code>js/catalogo.js</code>, <code>js/reglas.js</code></td>
+    <tr><td>Catálogo y reglas de decisión</td>
       <td>Transcribió el Anexo A como reglas explícitas «si … entonces …», escribió el motor que las evalúa, la validación de datos (R3)
         y la justificación por capítulo. Comparó títulos y unidades con el texto oficial y dejó anotadas las diferencias.</td></tr>
-    <tr><td>Extracción de artículos<br><code>js/extractor.js</code></td>
-      <td>Programó la búsqueda de cada artículo en el PDF oficial por su encabezado «Art. NNN» y su folio, y el recorte en archivos
-        <code>Art_XXX-22_Titulo.pdf</code> (R5).</td></tr>
-    <tr><td>Tabla, informe y carpeta<br><code>js/informe.js</code></td>
+    <tr><td>Extracción de artículos</td>
+      <td>Programó la búsqueda de cada artículo en el PDF oficial por su encabezado «Art. NNN».</td></tr>
+    <tr><td>Tabla, informe y carpeta</td>
       <td>Programó la tabla en Excel y CSV (R4), el informe PDF con el contenido mínimo de R6 y el ZIP con la estructura de R7.</td></tr>
-    <tr><td>Interfaz, corte y fichas<br><code>index.html</code>, <code>js/app.js</code>, <code>js/vista.js</code>, <code>js/fichas.js</code>, <code>css/</code></td>
-      <td>Diseñó la interfaz, el corte transversal y las fichas técnicas en SVG. Los valores normativos de las fichas se tomaron
-        del texto de los artículos 200, 320, 330, 450, 500, 661, 671 y 673 con su numeral; los que no se pudieron confirmar quedan
-        marcados como <code>[VERIFICAR EN DOCUMENTO LOCAL INVIAS]</code>.</td></tr>
-    <tr><td>Documentos de entrega</td><td>Redactó el borrador del manual de uso y de esta declaración.</td></tr>
+    <tr><td>Interfaz, corte y fichas técnicas</td>
+      <td>Diseñó la interfaz, el corte transversal y las fichas técnicas en SVG. Los valores normativos se tomaron del texto oficial
+        con su numeral; los que no se pudieron confirmar quedan marcados como <code>[VERIFICAR EN DOCUMENTO LOCAL INVIAS]</code>.</td></tr>
+    <tr><td>Entrega del informe final</td>
+      <td>Organizó la manera en la cual se proporciona el informe final al usuario, con los lineamientos establecidos por el grupo.</td></tr>
   </table>
 
   <div class="caja"><b>La IA no decide nada mientras la aplicación funciona (R2).</b> La aplicación no se conecta a ningún modelo
-    de IA ni a internet: las actividades salen de las reglas escritas en <code>js/catalogo.js</code>, que se pueden leer y explicar
+    de IA ni a internet: las actividades salen de las reglas de decisión escritas en la aplicación, que se pueden leer y explicar
     una por una. Con datos distintos, el resultado cambia según esas reglas, no hay respuestas predefinidas.</div>
 
   <h2><span class="n">3</span>Cómo verificamos el resultado</h2>
@@ -65,22 +66,18 @@
       <p><b>Pruebas hechas durante el desarrollo</b></p>
       <ul>
         <li>Caso del Anexo B: la aplicación activa 25 actividades de 22 artículos.</li>
-        <li>PDF oficial de 1.569 páginas: se ubican 121 artículos y los 22 PDF del Anexo B se generan en unos 8 s, sin internet.</li>
-        <li>Diferencias del Anexo A frente al texto oficial (420.1, 421.1, 430.1, 730.2 y redacción de 630.1, 640.1, 701.1, 710.1):
-          se usa el texto oficial y la diferencia se informa.</li>
-        <li>Interpretación adoptada: 900.1 se activa con 100 m &lt; DT ≤ 1.000 m (hasta 100 m es acarreo libre).</li>
-        <li>Pruebas automáticas en navegador (modo claro, oscuro, celular y casos distintos al Anexo B) sin errores.</li>
+        <li>Con el PDF oficial (1.569 páginas) se ubican 121 artículos y la carpeta completa se genera en segundos, sin internet.</li>
+        <li>Diferencias del Anexo A frente al texto oficial (420.1, 421.1, 430.1, 730.2): se usa el texto oficial y se informa.</li>
+        <li>El botón «Revisión previa a la entrega» comprueba la app, el caso, el PDF y el contenido de la carpeta antes de entregar.</li>
       </ul>
     </section>
     <section>
-      <p><b>Revisión del grupo antes de firmar</b> <span class="nota-ed">(marcar lo hecho)</span></p>
+      <p><b>Revisión del grupo</b> <span class="nota-ed">(marcar lo hecho)</span></p>
       <ul class="check">
-        <li><input type="checkbox" aria-label="Reglas revisadas"><span>Leímos cada regla de <code>js/catalogo.js</code> y coincide con el Anexo A, o la diferencia está justificada.</span></li>
-        <li><input type="checkbox" aria-label="Anexo B a mano"><span>Revisamos a mano el caso del Anexo B y obtuvimos las mismas actividades.</span></li>
-        <li><input type="checkbox" aria-label="Otro caso"><span>Probamos al menos un caso distinto y revisamos lo activado y lo descartado.</span></li>
-        <li><input type="checkbox" aria-label="PDF revisados"><span>Abrimos varios PDF extraídos: empiezan y terminan en el artículo correcto.</span></li>
-        <li><input type="checkbox" aria-label="Informe revisado"><span>Revisamos el informe generado frente al contenido mínimo de R6.</span></li>
-        <li><input type="checkbox" aria-label="Sin internet"><span>Probamos la aplicación completa sin conexión a internet.</span></li>
+        <li><input type="checkbox" aria-label="Reglas revisadas"><span>Revisamos las reglas frente al Anexo A.</span></li>
+        <li><input type="checkbox" aria-label="Revisión cruzada"><span>Otro integrante revisó la aplicación completa y propuso ajustes.</span></li>
+        <li><input type="checkbox" aria-label="Otro caso"><span>Probamos casos distintos al Anexo B y revisamos lo activado y lo descartado.</span></li>
+        <li><input type="checkbox" aria-label="PDF e informe"><span>Revisamos los PDF extraídos y el informe generado.</span></li>
         <li><input type="checkbox" aria-label="Explicar reglas"><span>Cada integrante puede explicar cualquier regla en la sustentación.</span></li>
       </ul>
     </section>
@@ -93,7 +90,7 @@
   <div class="firmas" id="firmas"></div>
 
   <footer class="pie">
-    <span>Vía Nueva · CCV 2026-II · Grupo <span data-meta="g">5</span></span>
+    <span>Vía Nueva · CCV 2026-II · Grupo <span data-meta="g">7</span></span>
     <span>Numeral 9 · Uso de inteligencia artificial y condiciones generales</span>
   </footer>
 </main>

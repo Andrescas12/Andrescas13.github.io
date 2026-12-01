@@ -1,11 +1,10 @@
 /* Hojas imprimibles de la entrega (manual y declaración de IA). Sin dependencias externas. */
 :root {
-  --tinta: #1d2430; --suave: #5b6676; --linea: #d5dbe3; --fondo: #eef1f5; --hoja: #ffffff;
-  --acento: #c8501e; --acento2: #1f5f8b; --ok: #2f7d4f; --amarillo: #f2b705; --asf: #2b2f36;
+  --tinta: #000000; --suave: #000000; --linea: #d5dbe3; --fondo: #eef1f5; --hoja: #ffffff;
+  --acento: #000000; --acento2: #000000; --ok: #2f7d4f; --amarillo: #f2b705; --asf: #2b2f36;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --tinta: #e6ebf2; --suave: #a3adbb; --linea: #3a4350; --fondo: #12161c; --hoja: #1b2028; --acento: #ef7a45; --acento2: #6fb0dd; --ok: #5fbf86; }
-}
+/* Hoja siempre blanca con texto negro, también en modo oscuro. */
+
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--fondo); color: var(--tinta); font: 13px/1.42 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
@@ -15,8 +14,7 @@ body { margin: 0; background: var(--fondo); color: var(--tinta); font: 13px/1.42
 .barra a.sec { background: transparent; color: var(--acento2); border: 1px solid var(--acento2); }
 .barra small { color: var(--suave); }
 .hoja { width: 210mm; max-width: calc(100% - 32px); min-height: 297mm; margin: 16px auto; padding: 12mm 13mm; background: var(--hoja); box-shadow: 0 2px 14px rgba(0,0,0,.12); border-radius: 4px; }
-.cab { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; border-bottom: 3px solid var(--asf); padding-bottom: 6px; position: relative; }
-.cab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; background: repeating-linear-gradient(90deg, var(--amarillo) 0 22px, transparent 22px 36px); }
+.cab { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; padding-bottom: 6px; position: relative; }
 .cab .sobre { font-size: 10.5px; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
 .cab h1 { margin: 2px 0 0; font-size: 22px; line-height: 1.15; }
 .cab h1 span { color: var(--acento); }
@@ -64,7 +62,7 @@ th { background: var(--fondo); font-weight: 600; }
 }
 @page { size: A4; margin: 10mm; }
 @media print {
-  :root { --tinta: #000; --suave: #444; --linea: #bbb; --fondo: #f3f4f6; --hoja: #fff; }
+  :root { --tinta: #000; --suave: #000; --linea: #bbb; --fondo: #f3f4f6; --hoja: #fff; }
   body { background: #fff; font-size: 10.6px; }
   .barra, .nota-ed { display: none !important; }
   .hoja { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }

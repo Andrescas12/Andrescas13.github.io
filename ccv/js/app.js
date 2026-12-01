@@ -356,7 +356,7 @@
   function meta() {
     var g = $('#mGrupo').value.trim() || 'X', c = $('#mCaso').value.trim() || 'Y';
     var limpio = function (s) { return CCV.sinTildes(s).replace(/[^A-Za-z0-9-]+/g, '_').replace(/^_|_$/g, ''); };
-    return { grupo: g, caso: c, integrantes: $('#mInt').value.trim(), carpeta: 'Grupo_' + limpio(g) + '_Caso_' + limpio(c), fecha: new Date() };
+    return { grupo: g, caso: c, integrantes: $('#mInt').value.trim(), conclusiones: $('#mConcl').value.trim(), estilo: $('#mEstilo').value || CCV.ESTILO_INFORME_DEF, carpeta: 'Grupo_' + limpio(g) + '_Caso_' + limpio(c), fecha: new Date() };
   }
   function pintarEntrega() {
     var m = meta(), r = estado.res;
@@ -373,7 +373,7 @@
     $('#estructura').textContent = m.carpeta + '/\n├── datos_entrada_' + m.carpeta + '.csv\n├── tabla/\n│   ├── Tabla_actividades_' + m.carpeta + '.xlsx\n│   └── Tabla_actividades_' + m.carpeta + '.csv\n├── especificaciones/\n' +
       r.articulos.map(function (a, i) { return '│   ' + (i === r.articulos.length - 1 ? '└── ' : '├── ') + CCV.nombreArchivoArticulo(a); }).join('\n') +
       '\n└── informe/\n    └── Informe_' + m.carpeta + '.pdf';
-    guardar('meta', { g: $('#mGrupo').value, c: $('#mCaso').value, i: $('#mInt').value });
+    guardar('meta', { g: $('#mGrupo').value, c: $('#mCaso').value, i: $('#mInt').value, k: $('#mConcl').value, e: $('#mEstilo').value });
     var qs = '?g=' + encodeURIComponent(m.grupo) + '&c=' + encodeURIComponent(m.caso) + '&i=' + encodeURIComponent(m.integrantes);
     $('#lnkManual').href = 'docs/manual.html' + qs; $('#lnkDecl').href = 'docs/declaracion_ia.html' + qs;
   }
@@ -500,6 +500,8 @@
     var ejemplo = /ejemplo/i.test(m.caso);
     add('D', m.caso === 'Y' ? 'mal' : ejemplo ? 'adv' : 'ok', m.caso === 'Y' ? 'Falta el número del caso' : 'Caso ' + m.caso,
       ejemplo ? 'En clase escriba el número del caso sorteado.' : '');
+    add('D', m.conclusiones ? 'ok' : 'adv', m.conclusiones ? 'Conclusiones del grupo escritas' : 'Faltan las conclusiones del grupo',
+      m.conclusiones ? 'Van en la sección 6 del informe.' : 'Escríbalas en la pestaña 5; si no, el informe sale con renglones vacíos para llenarlas.');
     add('D', m.integrantes ? 'ok' : 'adv', m.integrantes ? 'Integrantes escritos' : 'Faltan los integrantes', m.integrantes ? m.integrantes : 'Van en la portada del informe.');
 
     // E. PDF oficial
@@ -621,13 +623,16 @@
     $('#btnCSV').addEventListener('click', function () { descargar('Tabla_actividades_' + meta().carpeta + '.csv', CCV.tablaCSV(estado.res), 'text/csv;charset=utf-8'); });
     $('#btnXLSX').addEventListener('click', function () { descargar('Tabla_actividades_' + meta().carpeta + '.xlsx', CCV.tablaXLSX(estado.datos, estado.res, meta())); });
     $('#inPDF').addEventListener('change', function (e) { cargarPDF(Array.prototype.slice.call(e.target.files)); e.target.value = ''; });
-    ['#mGrupo', '#mCaso', '#mInt'].forEach(function (s) { $(s).addEventListener('input', pintarEntrega); });
+    $('#mEstilo').innerHTML = Object.keys(CCV.ESTILOS_INFORME).map(function (k) { return '<option value="' + k + '">' + esc(CCV.ESTILOS_INFORME[k].n) + '</option>'; }).join('');
+    $('#mEstilo').value = CCV.ESTILO_INFORME_DEF;
+    ['#mGrupo', '#mCaso', '#mInt', '#mConcl'].forEach(function (s) { $(s).addEventListener('input', pintarEntrega); });
+    $('#mEstilo').addEventListener('change', pintarEntrega);
     $('#btnZip').addEventListener('click', generarZip);
     $('#btnInforme').addEventListener('click', function () {
       var m = meta();
       descargar('Informe_' + m.carpeta + '.pdf', CCV.informePDF(estado.datos, estado.res, m, estado.extraccion, estado.avisos), 'application/pdf');
     });
-    var mt = leer('meta'); if (mt) { $('#mGrupo').value = mt.g || ''; $('#mCaso').value = mt.c || ''; $('#mInt').value = mt.i || ''; }
+    var mt = leer('meta'); if (mt) { $('#mGrupo').value = (mt.g === '5' ? '7' : mt.g) || ''; /* el grupo es el 7: corrige el 5 guardado antes */ $('#mCaso').value = mt.c || ''; $('#mInt').value = mt.i || ''; $('#mConcl').value = mt.k || ''; if (mt.e && CCV.ESTILOS_INFORME[mt.e]) $('#mEstilo').value = mt.e; }
     var d = leer('datos');
     if (d && Object.keys(d).length) { estado.datos = d; volcarFormulario(); recalcular(); }
     else cargarTextoCSV(CCV.EJEMPLO_B);

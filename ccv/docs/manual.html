@@ -20,82 +20,41 @@
       <div class="sobre">Universidad La Gran Colombia · Construcción y Conservación de Vías · 2026-II · Actividad final</div>
       <h1>Manual de uso · <span>Vía Nueva</span></h1>
     </div>
-    <div class="grupo">Grupo <b data-meta="g">5</b><br><span data-meta="i"></span></div>
+    <div class="grupo">Grupo <b data-meta="g">7</b><br><span data-meta="i"></span></div>
   </header>
 
   <p style="margin-top:8px">La aplicación toma los datos de un caso (Anexo B), decide con reglas explícitas qué actividades de las
     Especificaciones Generales INVIAS 2022 se activan (Anexo A), extrae cada artículo del PDF oficial y genera la carpeta
     <code>Grupo_X_Caso_Y</code> con la tabla, los PDF por artículo y el informe. Funciona <b>sin internet</b> y sin instalar nada.</p>
 
-  <div class="flujo" aria-label="Flujo de uso">
-    <div><b>1 · Caso</b><i>formulario o CSV</i></div>
-    <div><b>2 · Matriz</b><i>reglas que activan o descartan</i></div>
-    <div><b>3 · Actividades</b><i>tabla Excel / CSV</i></div>
-    <div><b>4 · Especificaciones</b><i>PDF oficial INVIAS 2022</i></div>
-    <div><b>5 · Entregables</b><i>Grupo_X_Caso_Y.zip</i></div>
-  </div>
+  <h2><span class="n">A</span>Paso a paso</h2>
+  <ol class="pasos">
+    <li>Abrir <code>index.html</code> con doble clic (Chrome o Edge), desde la carpeta de la app copiada al computador.</li>
+    <li><b>Pestaña 1 · Caso.</b> Escribir los 26 campos del caso sorteado en el formulario, o usar <b>Cargar CSV</b>
+      (formato <code>campo;valor</code>, como <code>ejemplos/caso_anexo_B.csv</code>). Revisar el recuadro de validación:
+      en rojo los errores e incoherencias (R3), en amarillo los avisos. El corte transversal muestra lo que se va a construir.</li>
+    <li><b>Pestaña 2 · Matriz.</b> Revisar qué regla activó o descartó cada actividad (filtros Activadas / Descartadas).</li>
+    <li><b>Pestaña 3 · Actividades.</b> Comprobar la tabla. <b>Descargar Excel</b> o <b>CSV</b> es opcional: ya va en el ZIP.</li>
+    <li><b>Pestaña 4 · Especificaciones.</b> <b>Seleccionar PDF o ZIP</b> y elegir el PDF oficial INVIAS 2022 guardado en el disco.
+      Esperar la barra de progreso: la tabla debe mostrar cada artículo ubicado con sus páginas.</li>
+    <li><b>Pestaña 5 · Entregables.</b> Grupo = 7, Caso = número sorteado (solo el número), integrantes y las conclusiones del grupo (van en la sección 6 del informe). Pulsar <b>Revisión previa a la entrega</b>. Ver que la lista de
+      verificación esté en ✓ y pulsar <b>Generar Grupo_X_Caso_Y.zip</b>. Con el caso del Anexo B tarda unos 10 s.</li>
+    <li>Entregar el archivo <code>Grupo_7_Caso_Y.zip</code> descargado.</li>
+    <li>Si el docente pide un segundo caso: pulsar <b>Limpiar</b>, cargar el nuevo caso y repetir los pasos 2 a 7.</li>
+  </ol>
 
-  <div class="dos">
-    <section>
-      <h2><span class="n">A</span>Antes de clase</h2>
-      <ul>
-        <li>Copiar la carpeta de la app completa (con <code>index.html</code>, <code>js/</code>, <code>css/</code>, <code>lib/</code>) al computador.</li>
-        <li>Tener guardado en el disco el PDF oficial <i>Especificaciones Generales de Construcción de Carreteras 2022</i> (INVIAS).</li>
-        <li>Navegador: Chrome o Edge actualizados. Permitir descargas del archivo local si el navegador lo pregunta.</li>
-        <li>Ensayo: botón <b>Caso Anexo B</b> → debe dar 25 actividades y 22 artículos.</li>
-      </ul>
-
-      <h2><span class="n">B</span>Paso a paso el día de la evaluación</h2>
-      <ol class="pasos">
-        <li>Abrir <code>index.html</code> con doble clic.</li>
-        <li><b>Pestaña 1 · Caso.</b> Escribir los 26 campos del caso sorteado en el formulario, o usar <b>Cargar CSV</b>
-          (formato <code>campo;valor</code>, como <code>ejemplos/caso_anexo_B.csv</code>). Revisar el recuadro de validación:
-          en rojo los errores e incoherencias (R3), en amarillo los avisos. El corte transversal muestra lo que se va a construir.</li>
-        <li><b>Pestaña 2 · Matriz.</b> Revisar qué regla activó o descartó cada actividad (filtros Activadas / Descartadas). Es la base de la sustentación.</li>
-        <li><b>Pestaña 3 · Actividades.</b> Comprobar la tabla. <b>Descargar Excel</b> o <b>CSV</b> es opcional: ya va en el ZIP.</li>
-        <li><b>Pestaña 4 · Especificaciones.</b> <b>Seleccionar PDF o ZIP</b> y elegir el PDF oficial. Esperar la barra de progreso:
-          la tabla debe mostrar cada artículo ubicado con sus páginas.</li>
-        <li><b>Pestaña 5 · Entregables.</b> Grupo = 5, Caso = número sorteado, integrantes. Ver que la lista de verificación esté en ✓
-          y pulsar <b>Generar Grupo_X_Caso_Y.zip</b>. Con el caso del Anexo B tarda unos 10 s.</li>
-        <li>Subir el archivo <code>Grupo_5_Caso_Y.zip</code> descargado.</li>
-      </ol>
-    </section>
-
-    <section>
-      <h2><span class="n">C</span>Qué contiene la salida (R7)</h2>
-      <div class="arbol">Grupo_5_Caso_Y/
-├── datos_entrada_Grupo_5_Caso_Y.csv
-├── tabla/            .xlsx y .csv (R4)
-├── especificaciones/
-│   └── Art_XXX-22_Titulo.pdf  (R5)
-└── informe/          Informe_….pdf (R6)</div>
-      <p>El informe incluye portada, datos de entrada, metodología con la matriz de decisión, tabla de actividades,
-        justificación por capítulo (2 a 9), listado de PDF extraídos y conclusiones.</p>
-
-      <h2><span class="n">D</span>Para la sustentación</h2>
-      <ul>
-        <li>En el corte, tocar un elemento muestra sus ítems y la regla que lo activó; la lupa 🔍 abre su ficha técnica
-          con controles y tolerancias citados por numeral.</li>
-        <li><b>▶ Secuencia constructiva</b> recorre la obra en orden de ejecución.</li>
-        <li>Las reglas están escritas en <code>js/catalogo.js</code> (campo <code>cuando</code> de cada regla, p. ej.
-          «si ROD = Flexible y CAPAS = 2 → 421.1 y 450.1»). No hay lista fija ni consulta a IA (R2).</li>
-        <li>Si el docente pide un segundo caso: <b>Limpiar</b>, cargar el nuevo y repetir los pasos 2 a 6.</li>
-      </ul>
-
-      <h2><span class="n">E</span>Si algo falla</h2>
-      <table>
-        <tr><th>Síntoma</th><th>Qué hacer</th></tr>
-        <tr><td>«Falta cargar el PDF oficial»</td><td>Paso 5. Sin el PDF, el ZIP sale sin la carpeta de especificaciones.</td></tr>
-        <tr><td>«Artículos sin ubicar»</td><td>Confirmar que es la edición 2022 completa. También se acepta un ZIP con los artículos.</td></tr>
-        <tr><td>Tildes raras al cargar el CSV</td><td>La app lee UTF-8 y Windows-1252; revisar los valores en el formulario.</td></tr>
-        <tr><td>No descarga el ZIP</td><td>Permitir descargas para el archivo local, o usar <b>Solo el informe (PDF)</b> y la pestaña 3.</td></tr>
-        <tr><td>Aparecen datos de otro caso</td><td>Los datos se guardan en el navegador: pulsar <b>Limpiar</b>.</td></tr>
-      </table>
-    </section>
-  </div>
+  <h2><span class="n">B</span>Si algo falla</h2>
+  <table>
+    <tr><th style="width:34%">Síntoma</th><th>Qué hacer</th></tr>
+    <tr><td>«Falta cargar el PDF oficial»</td><td>Hacer el paso 5. Sin el PDF, el ZIP sale sin la carpeta de especificaciones.</td></tr>
+    <tr><td>«Artículos sin ubicar»</td><td>Confirmar que es la edición 2022 completa. También se acepta un ZIP con los artículos.</td></tr>
+    <tr><td>Tildes raras al cargar el CSV</td><td>La app lee UTF-8 y Windows-1252; revisar los valores en el formulario.</td></tr>
+    <tr><td>No descarga el ZIP</td><td>Permitir descargas para el archivo local, o usar <b>Solo el informe (PDF)</b> y la pestaña 3.</td></tr>
+    <tr><td>Aparecen datos de otro caso</td><td>Los datos se guardan en el navegador: pulsar <b>Limpiar</b>.</td></tr>
+  </table>
 
   <footer class="pie">
-    <span>Vía Nueva · CCV 2026-II · Grupo <span data-meta="g">5</span></span>
+    <span>Vía Nueva · CCV 2026-II · Grupo <span data-meta="g">7</span></span>
     <span>Uso de IA en el desarrollo: ver la declaración adjunta (numeral 9).</span>
   </footer>
 </main>

@@ -7,7 +7,7 @@
   var m = null;
   try { m = JSON.parse(localStorage.getItem('ccv.meta')); } catch (e) { }
   m = m || {};
-  var g = q.g || m.g || '5', c = q.c || m.c || '', i = q.i != null ? q.i : (m.i || '');
+  var g = q.g || (m.g === '5' ? '7' : m.g) || '7', c = q.c || m.c || '', i = q.i != null ? q.i : (m.i || '');
   var nombres = i.split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
   function poner(sel, txt) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { el.textContent = txt; }); }
   document.addEventListener('DOMContentLoaded', function () {
