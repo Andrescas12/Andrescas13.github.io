@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Declaración de uso de IA · Vía Nueva</title>
+<link rel="stylesheet" href="doc.css">
+<script src="doc.js"></script>
+</head>
+<body class="compacta">
+<div class="barra">
+  <a class="sec" href="../index.html">← Volver a la app</a>
+  <small>Los textos con borde punteado se pueden corregir antes de imprimir.</small>
+  <button id="btnImprimir" type="button">Imprimir / Guardar PDF</button>
+</div>
+
+<main class="hoja">
+  <header class="cab">
+    <div>
+      <div class="sobre">Universidad La Gran Colombia · Construcción y Conservación de Vías · 2026-II · Actividad final</div>
+      <h1>Declaración de uso de <span>inteligencia artificial</span></h1>
+    </div>
+    <div class="grupo">Grupo <b data-meta="g">7</b> · Aplicación <b>Vía Nueva</b><br><span data-meta="fecha"></span></div>
+  </header>
+
+  <p style="margin-top:8px">En cumplimiento del numeral 9 del enunciado, el grupo declara qué herramientas de inteligencia artificial
+    usó, para qué partes de la aplicación y cómo verificó el resultado.</p>
+
+  <h2><span class="n">1</span>Herramientas usadas</h2>
+  <table>
+    <tr><th style="width:24%">Herramienta</th><th>Uso</th><th style="width:18%">Periodo</th></tr>
+    <tr><td><b>Claude</b> (asistente de IA de Anthropic), en claude.ai</td>
+      <td>Programación de la aplicación a partir de la información proporcionada por el grupo;
+        pruebas automáticas en navegador; borradores del manual y de esta declaración.</td>
+      <td>Noviembre de 2026</td></tr>
+    <tr><td><b>Gemini</b> (asistente de IA de Google)</td>
+      <td>Mejoramiento del diseño y de la paleta de colores de la aplicación.</td>
+      <td>Noviembre de 2026</td></tr>
+  </table>
+  <p>Las librerías incluidas en la aplicación (pdf.js, pdf-lib, JSZip, SheetJS y jsPDF) son software libre de terceros, no IA.</p>
+
+  <h2><span class="n">2</span>Partes en las que se usó</h2>
+  <table>
+    <tr><th style="width:27%">Parte de la aplicación</th><th>Qué hizo la IA</th></tr>
+    <tr><td>Catálogo y reglas de decisión</td>
+      <td>Transcribió el Anexo A como reglas explícitas «si … entonces …», escribió el motor que las evalúa, la validación de datos (R3)
+        y la justificación por capítulo. Comparó títulos y unidades con el texto oficial y dejó anotadas las diferencias.</td></tr>
+    <tr><td>Extracción de artículos</td>
+      <td>Programó la búsqueda de cada artículo en el PDF oficial por su encabezado «Art. NNN».</td></tr>
+    <tr><td>Tabla, informe y carpeta</td>
+      <td>Programó la tabla en Excel y CSV (R4), el informe PDF con el contenido mínimo de R6 y el ZIP con la estructura de R7.</td></tr>
+    <tr><td>Interfaz, corte y fichas técnicas</td>
+      <td>Diseñó la interfaz, el corte transversal y las fichas técnicas en SVG. Los valores normativos se tomaron del texto oficial
+        con su numeral; los que no se pudieron confirmar quedan marcados como <code>[VERIFICAR EN DOCUMENTO LOCAL INVIAS]</code>.</td></tr>
+    <tr><td>Entrega del informe final</td>
+      <td>Organizó la manera en la cual se proporciona el informe final al usuario, con los lineamientos establecidos por el grupo.</td></tr>
+  </table>
+
+  <div class="caja"><b>La IA no decide nada mientras la aplicación funciona (R2).</b> La aplicación no se conecta a ningún modelo
+    de IA ni a internet: las actividades salen de las reglas de decisión escritas en la aplicación, que se pueden leer y explicar
+    una por una. Con datos distintos, el resultado cambia según esas reglas, no hay respuestas predefinidas.</div>
+
+  <h2><span class="n">3</span>Verificación y responsabilidad</h2>
+  <p contenteditable="true">El grupo verificó el resultado con el caso del Anexo B (25 actividades de 22 artículos), con casos distintos
+    y con el botón «Revisión previa a la entrega», que comprueba la carpeta generada; además, otro integrante revisó la aplicación completa.
+    El grupo responde por el contenido. Los valores normativos que dependen del diseño del proyecto o que no se pudieron confirmar
+    están señalados en la aplicación.</p>
+
+  <footer class="pie">
+    <span>Vía Nueva · CCV 2026-II · Grupo <span data-meta="g">7</span></span>
+    <span>Numeral 9 · Uso de inteligencia artificial y condiciones generales</span>
+  </footer>
+</main>
+</body>
+</html>

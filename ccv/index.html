@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vía Nueva · CCV 2026-II</title>
+<meta name="description" content="Aplicación para identificar las actividades de construcción de un proyecto vial nuevo según las Especificaciones Generales INVIAS 2022. Funciona sin conexión.">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="cab">
+  <div class="cab-txt">
+    <div class="sobre">Universidad La Gran Colombia · Construcción y Conservación de Vías · 2026-II</div>
+    <h1>Vía Nueva <span>· actividades de obra según INVIAS 2022</span></h1>
+  </div>
+  <div class="cab-acc">
+    <label class="btn sec" title="Cargar un caso desde CSV (campo;valor)">Cargar CSV<input type="file" id="inCSV" accept=".csv,.txt" hidden></label>
+    <button class="btn sec" id="btnEjemplo" title="Carga el caso de ejemplo del Anexo B">Caso Anexo B</button>
+    <button class="btn sec" id="btnLimpiar">Limpiar</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab activo" data-tab="caso">1 · Caso y exploración</button>
+  <button class="tab" data-tab="matriz">2 · Matriz de decisión</button>
+  <button class="tab" data-tab="tabla">3 · Actividades</button>
+  <button class="tab" data-tab="espec">4 · Especificaciones</button>
+  <button class="tab" data-tab="entrega">5 · Entregables</button>
+</nav>
+
+<main>
+  <!-- 1. CASO -->
+  <section class="panel activo" id="p-caso">
+    <div class="caso">
+      <form id="form" class="form" autocomplete="off"></form>
+      <div class="explora">
+        <div class="resumen" id="resumen"></div>
+        <div class="tarjeta lienzo">
+          <div class="lienzo-cab">
+            <strong>Corte transversal del proyecto</strong>
+            <div class="lienzo-acc">
+              <button class="btn mini" id="btnSecuencia">▶ Secuencia constructiva</button>
+              <button class="btn mini sec" id="btnTodo">Ver todo</button>
+            </div>
+          </div>
+          <div id="corte" class="corte"></div>
+          <div id="paso" class="paso"></div>
+          <div id="info" class="info">Toca cualquier elemento del corte para ver sus ítems y la regla que lo activó. Con 🔍 se abre su ficha técnica (prueba con la <b>subrasante</b>).</div>
+        </div>
+        <div id="validacion" class="validacion"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MATRIZ -->
+  <section class="panel" id="p-matriz">
+    <div class="barra">
+      <p class="ayuda">Cada fila es una regla explícita del Anexo A. Una actividad se activa si se cumplen <b>todas</b> sus condiciones. En verde lo que se cumple con los datos del caso, en gris lo que no.</p>
+      <div class="filtros" id="filtrosMatriz">
+        <button class="chip activo" data-f="todas">Todas</button>
+        <button class="chip" data-f="si">Activadas</button>
+        <button class="chip" data-f="no">Descartadas</button>
+      </div>
+    </div>
+    <div class="arbol" id="arbol"></div>
+    <div class="tabla-env"><table class="tabla" id="tMatriz"></table></div>
+  </section>
+
+  <!-- 3. TABLA -->
+  <section class="panel" id="p-tabla">
+    <div class="barra">
+      <p class="ayuda">Tabla de actividades (R4): número consecutivo, capítulo, artículo, ítem de pago, descripción, unidad y regla que la activó.</p>
+      <div class="acciones">
+        <button class="btn" id="btnXLSX">Descargar Excel</button>
+        <button class="btn sec" id="btnCSV">Descargar CSV</button>
+      </div>
+    </div>
+    <div class="tabla-env"><table class="tabla" id="tAct"></table></div>
+    <h3 class="sub">Actividades descartadas y su razón</h3>
+    <div class="tabla-env"><table class="tabla tenue" id="tDes"></table></div>
+    <h3 class="sub">Justificación por capítulo (va en el informe)</h3>
+    <div id="justif" class="justif"></div>
+  </section>
+
+  <!-- 4. ESPECIFICACIONES -->
+  <section class="panel" id="p-espec">
+    <div class="tarjeta">
+      <h3>PDF oficial de las Especificaciones Generales 2022</h3>
+      <p class="ayuda">Seleccione el archivo guardado en el computador (www.invias.gov.co → Documentos técnicos → Especificaciones generales de construcción de carreteras). Puede ser el PDF completo, un .zip con los artículos o varios PDF. <b>El archivo no sale de su equipo</b>: todo se procesa en el navegador, sin internet.</p>
+      <label class="btn">Seleccionar PDF o ZIP<input type="file" id="inPDF" accept=".pdf,.zip" multiple hidden></label>
+      <div id="progPDF" class="prog" hidden><div class="prog-barra"><span></span></div><small></small></div>
+      <div id="estadoPDF" class="estado"></div>
+    </div>
+    <div class="tabla-env"><table class="tabla" id="tEsp"></table></div>
+  </section>
+
+  <!-- 5. ENTREGABLES -->
+  <section class="panel" id="p-entrega">
+    <div class="entrega">
+      <div class="tarjeta">
+        <h3>Datos del grupo</h3>
+        <div class="fila2">
+          <label>Grupo N.º<input id="mGrupo" type="text" value="7"></label>
+          <label>Caso<input id="mCaso" type="text" value="Ejemplo"></label>
+        </div>
+        <label>Integrantes<textarea id="mInt" rows="3" placeholder="Nombres separados por coma"></textarea></label>
+        <label>Estilo del informe<select id="mEstilo"></select></label>
+        <label>Conclusiones del grupo <small>(van en la sección 6 del informe; si se dejan vacías, el informe trae renglones para escribirlas)</small>
+          <textarea id="mConcl" rows="5" placeholder="Escriba una conclusión por párrafo o con guiones al inicio."></textarea></label>
+        <p class="ayuda">Carpeta de salida: <code id="mCarpeta">Grupo_7_Caso_Ejemplo</code></p>
+      </div>
+      <div class="tarjeta">
+        <h3>Lista de verificación</h3>
+        <ul class="check" id="check"></ul>
+        <button class="btn grande" id="btnZip">Generar Grupo_X_Caso_Y.zip</button>
+        <div class="acciones">
+          <button class="btn sec" id="btnInforme">Solo el informe (PDF)</button>
+          <button class="btn sec" id="btnRevision" title="Comprueba la app, el caso, el PDF y la carpeta antes de entregar">Revisión previa a la entrega</button>
+        </div>
+        <div id="estadoZip" class="estado"></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Documentos de la entrega previa</h3>
+        <p class="ayuda">Numeral 6: se imprimen o se guardan en PDF desde el navegador, con el grupo y los integrantes escritos arriba.</p>
+        <div class="acciones docs-entrega">
+          <a class="btn sec" id="lnkManual" href="docs/manual.html" target="_blank" rel="noopener">Manual de uso (1 página)</a>
+          <a class="btn sec" id="lnkDecl" href="docs/declaracion_ia.html" target="_blank" rel="noopener">Declaración de uso de IA</a>
+        </div>
+        <p class="ayuda">La matriz de decisión documentada va dentro del informe, y la salida del Anexo B se obtiene con <b>Caso Anexo B</b> y el botón de generar.</p>
+      </div>
+      <div class="tarjeta revision" id="revision" hidden aria-live="polite">
+        <div class="rev-cab">
+          <h3>Revisión previa a la entrega</h3>
+          <button class="btn" id="btnRevZip" hidden>Descargar este ZIP</button>
+        </div>
+        <div id="revResumen" class="rev-resumen"></div>
+        <ul class="rev-lista" id="revLista"></ul>
+      </div>
+      <div class="tarjeta arbol-carpeta">
+        <h3>Estructura de la carpeta (R7)</h3>
+        <pre id="estructura"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+
+<div id="zoom" class="zoom" hidden>
+  <div class="zoom-velo" data-cerrar="1"></div>
+  <article class="zoom-panel" role="dialog" aria-modal="true" aria-labelledby="zTitulo">
+    <header class="zoom-cab">
+      <div>
+        <div class="zoom-ruta">Corte transversal › <span id="zRuta"></span></div>
+        <h2 id="zTitulo"></h2>
+        <p id="zResumen" class="zoom-resumen"></p>
+        <div id="zArts" class="zoom-arts"></div>
+      </div>
+      <button class="btn sec mini" data-cerrar="1" id="zCerrar">Volver al corte ✕</button>
+    </header>
+    <nav class="zoom-nav" id="zNav"></nav>
+    <div class="zoom-cuerpo" id="zCuerpo"></div>
+  </article>
+</div>
+
+<footer class="pie">
+  Reglas de decisión explícitas (Anexo A). La aplicación no usa inteligencia artificial para decidir las actividades. Si un ítem o unidad difiere del texto oficial vigente, prevalece el texto oficial.
+</footer>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="js/catalogo.js"></script>
+<script src="js/reglas.js"></script>
+<script src="js/extractor.js"></script>
+<script src="js/informe.js"></script>
+<script src="js/vista.js"></script>
+<script src="js/fichas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
